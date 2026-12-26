@@ -9,7 +9,7 @@
 :root{color-scheme:dark;--gold:#e7c66e;--mint:#51f0c0;--violet:#9f83ff;--bg:#080b17;--panel:#11182a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#f7f8ff;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;touch-action:none}
-#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#cameraFeed{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;display:none;background:#070912}body.camera-live #cameraFeed{display:block}#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:1;background:transparent}
 .top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:2}
 .pill{padding:9px 13px;border-radius:14px;background:#090e1bdc;border:1px solid #d8ceff3d;box-shadow:0 8px 28px #0007;backdrop-filter:blur(12px);font-weight:850;font-size:12px}
 .pill b{color:var(--gold)}
@@ -33,31 +33,83 @@ h1{margin:0;color:var(--gold);font-size:27px}.desc{color:#c3c7de;line-height:1.9
 </style>
 </head>
 <body>
+<video id="cameraFeed" autoplay muted playsinline aria-label="كاميرا الواقع المعزز"></video>
 <canvas id="game"></canvas>
 <div class="top"><div class="pill">VIAR <b>SHADOW GUARDIANS</b></div><div class="pill">النقاط: <b id="score">0</b>　|　الدرع: <b id="shield">5</b></div></div>
 <div id="reticle"><i></i></div>
 <div id="notice"></div>
 <div class="bottom"><button id="pause">إيقاف مؤقت</button><button id="fire" class="primary">أطلق نبضة ضوء ✦</button><button id="back">↩ رجوع</button></div>
-<section id="intro"><div class="card"><div class="logo">✧</div><h1>حُرّاس الظل</h1><p class="desc">مخلوقات خيالية تركض نحو بوابة الطاقة. وجّه المؤشر وأطلق نبضات ضوء لتعيدها إلى عالمها السحري!</p><div class="tips">• حرّك المؤشر بالماوس أو بإصبعك.<br>• اضغط على الشاشة أو زر «أطلق نبضة ضوء».<br>• لا تدع المخلوقات تصل إلى بوابة الطاقة.<br>• كل إصابة تمنحك نقاطًا ومؤثرًا ضوئيًا.</div><div class="actions"><button class="primary" id="start">ابدأ اللعب</button><button id="introBack">رجوع</button></div></div></section>
+<section id="intro"><div class="card"><div class="logo">✧</div><h1>حُرّاس الظل</h1><p class="desc">مخلوقات خيالية تركض نحو بوابة الطاقة. وجّه المؤشر وأطلق نبضات ضوء لتعيدها إلى عالمها السحري!</p><div class="tips">• حرّك المؤشر بالماوس أو بإصبعك.<br>• اضغط على الشاشة أو زر «أطلق نبضة ضوء».<br>• لا تدع المخلوقات تصل إلى بوابة الطاقة.<br>• اسمح بالكاميرا لتظهر اللعبة فوق صورة المكان الحقيقية.<br>• الوحوش تصدر زئيرًا وأصواتًا عند الظهور والاختفاء.<br>• كل إصابة تمنحك نقاطًا ومؤثرًا ضوئيًا.<br>• اسمح للكاميرا عند بدء اللعبة لتظهر المخلوقات فوق صورة المكان الحقيقية، وستسمع زئيرها وأصوات النبضات.</div><div class="actions"><button class="primary" id="start">ابدأ اللعب</button><button id="introBack">رجوع</button></div></div></section>
 <section id="result"><div class="card"><div class="logo">✦</div><h1 id="resultTitle">انتهت الجولة</h1><p class="desc" id="resultText">نتيجتك 0</p><div class="actions"><button class="primary" id="again">العب مرة أخرى</button><button id="resultBack">رجوع</button></div></div></section>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 const sprites=new Image();sprites.src='./assets/shadow-sprites.svg';
 let W=innerWidth,H=innerHeight,dpr=1,last=0,elapsed=0,spawnClock=0,score=0,shield=5,running=false,paused=false,ended=false;
-let enemies=[],shots=[],bursts=[],aim={x:innerWidth/2,y:innerHeight/2},noticeTimer=0;
+let enemies=[],shots=[],bursts=[],aim={x:innerWidth/2,y:innerHeight/2},noticeTimer=0,cameraStream=null,audioContext=null,lastMonsterLine=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function resize(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);}
 addEventListener('resize',resize);resize();
 function sayNotice(t){$('notice').textContent=t;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',1500)}
 function updateHud(){$('score').textContent=score;$('shield').textContent=shield;}
-function startGame(){enemies=[];shots=[];bursts=[];score=0;shield=5;elapsed=0;spawnClock=0;running=true;paused=false;ended=false;$('intro').style.display='none';$('result').style.display='none';$('pause').textContent='إيقاف مؤقت';updateHud();sayNotice('وجّه المؤشر نحو المخلوقات وأطلق نبضات الضوء');last=performance.now();requestAnimationFrame(loop);}
-function back(){if(history.length>1&&document.referrer&&new URL(document.referrer).origin===location.origin){history.back();return;}location.replace('./index.html');}
-function spawnEnemy(){const row=Math.floor(Math.random()*4);const lane=.16+Math.random()*.68;enemies.push({row,lane,depth:0,baseSpeed:.105+Math.min(.13,elapsed*.0017),phase:Math.random()*Math.PI*2,seed:Math.random()});}
+async function ensureCamera(){
+ if(cameraStream&&cameraStream.active)return true;
+ if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){throw new Error('الكاميرا تحتاج رابط HTTPS ومتصفحًا يدعم الكاميرا.');}
+ try{
+  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+  $('cameraFeed').srcObject=cameraStream;
+  await $('cameraFeed').play();
+  document.body.classList.add('camera-live');
+  return true;
+ }catch(e){
+  cameraStream=null;
+  if(e&& (e.name==='NotAllowedError'||e.name==='PermissionDeniedError'))throw new Error('اسمح للكاميرا من رسالة المتصفح أو من إعدادات الموقع ثم جرّب مرة أخرى.');
+  if(e&&e.name==='NotFoundError')throw new Error('لم يتم العثور على كاميرا متاحة في الجهاز.');
+  throw new Error('تعذر تشغيل الكاميرا: '+(e&&e.message?e.message:'تحقق من إعدادات الجهاز.'));
+ }
+}
+function stopCamera(){
+ if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
+ const video=$('cameraFeed');if(video)video.srcObject=null;
+ document.body.classList.remove('camera-live');
+}
+function audioReady(){
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+ if(!audioContext)audioContext=new AC();
+ if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
+ return audioContext;
+}
+function gameTone(startHz,endHz,duration=.22,wave='sine',volume=.06){
+ const ac=audioReady();if(!ac)return;
+ const now=ac.currentTime,osc=ac.createOscillator(),gain=ac.createGain(),filter=ac.createBiquadFilter();
+ osc.type=wave;osc.frequency.setValueAtTime(Math.max(1,startHz),now);osc.frequency.exponentialRampToValueAtTime(Math.max(1,endHz),now+duration);
+ filter.type='lowpass';filter.frequency.value=wave==='sawtooth'?420:2600;
+ gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(volume,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+ osc.connect(filter);filter.connect(gain);gain.connect(ac.destination);osc.start(now);osc.stop(now+duration+.02);
+}
+function monsterVoice(){
+ gameTone(118,43,.48,'sawtooth',.065);
+ const now=performance.now();
+ if(now-lastMonsterLine>4200&&'speechSynthesis'in window){
+  lastMonsterLine=now;
+  const line=new SpeechSynthesisUtterance('أنا قادم!');line.lang='ar-EG';line.pitch=.55;line.rate=1.08;line.volume=.48;
+  speechSynthesis.speak(line);
+ }
+}
+function stopMonsterVoice(){if('speechSynthesis'in window)speechSynthesis.cancel();}
+
+async function startGame(){try{await ensureCamera();}catch(e){sayNotice(e.message||'اسمح بالكاميرا لبدء اللعبة');return;}audioReady();enemies=[];shots=[];bursts=[];score=0;shield=5;elapsed=0;spawnClock=0;running=true;paused=false;ended=false;$('intro').style.display='none';$('result').style.display='none';$('pause').textContent='إيقاف مؤقت';updateHud();sayNotice('الكاميرا تعمل — الوحوش تقترب بصوتها، وجّه المؤشر وأطلق نبضات الضوء');gameTone(520,880,.2,'triangle',.045);last=performance.now();requestAnimationFrame(loop);}
+function back(){running=false;stopCamera();stopMonsterVoice();if(history.length>1&&document.referrer&&new URL(document.referrer).origin===location.origin){history.back();return;}location.replace('./index.html');}
+function spawnEnemy(){const row=Math.floor(Math.random()*4);const lane=.16+Math.random()*.68;enemies.push({row,lane,depth:0,baseSpeed:.105+Math.min(.13,elapsed*.0017),phase:Math.random()*Math.PI*2,seed:Math.random()});monsterVoice();}
 function enemyRect(e){const depth=clamp(e.depth,0,1);const size=42+depth*Math.min(W,H)*.24;const x=e.lane*W+Math.sin(e.phase+elapsed*2.1)*Math.min(16,depth*23);const y=H*(.13+depth*.66);return{x,y,size};}
-function pulse(){if(!running||paused||ended)return;shots.push({x:W*.5,y:H*.88,tx:aim.x,ty:aim.y,t:0,life:.24});sayNotice('نبضة ضوء ✦');}
+function pulse(){if(!running||paused||ended)return;shots.push({x:W*.5,y:H*.88,tx:aim.x,ty:aim.y,t:0,life:.24});gameTone(760,280,.14,'triangle',.045);sayNotice('نبضة ضوء ✦');}
 function burst(x,y){for(let i=0;i<18;i++){const a=Math.random()*Math.PI*2,s=40+Math.random()*190;bursts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.55,age:0,size:2+Math.random()*4});}}
 function drawBackground(){
+ if(cameraStream&&$('cameraFeed').readyState>=2){
+  ctx.clearRect(0,0,W,H);
+  const overlay=ctx.createLinearGradient(0,0,0,H);overlay.addColorStop(0,'rgba(5,8,20,.10)');overlay.addColorStop(.72,'rgba(5,8,20,.04)');overlay.addColorStop(1,'rgba(5,8,20,.30)');ctx.fillStyle=overlay;ctx.fillRect(0,0,W,H);
+  return;
+ }
  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b1028');g.addColorStop(.58,'#111831');g.addColorStop(1,'#211b37');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  const glow=ctx.createRadialGradient(W*.5,H*.7,8,W*.5,H*.7,Math.max(W,H)*.68);glow.addColorStop(0,'#7356d522');glow.addColorStop(1,'#070a1500');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
  for(let i=0;i<44;i++){const x=(i*173.31)%W,y=(i*91.7+elapsed*8)%Math.max(1,H*.72);ctx.fillStyle=`rgba(190,204,255,${.14+((i%5)*.035)})`;ctx.fillRect(x,y,1.5,1.5)}
@@ -71,15 +123,16 @@ function drawCrosshair(){ctx.save();ctx.strokeStyle='#aaffeb';ctx.lineWidth=1.6;
 function update(dt,now){elapsed+=dt;spawnClock+=dt;if(spawnClock>Math.max(.48,1.38-elapsed*.012)){spawnClock=0;spawnEnemy();}
  for(const e of enemies){e.depth+=e.baseSpeed*dt;if(e.depth>=.99){e.reached=true;shield--;burst(e.drawX||e.lane*W,e.drawY||H*.8);updateHud();}}
  enemies=enemies.filter(e=>!e.reached);
- for(const s of shots){if(s.checked)continue;const p=clamp(s.t,0,1),x=s.x+(s.tx-s.x)*p,y=s.y+(s.ty-s.y)*p;for(let i=enemies.length-1;i>=0;i--){const e=enemies[i],r=enemyRect(e);const radius=r.size*.36;if(Math.hypot(r.x-x,r.y-y)<radius+10){burst(r.x,r.y);enemies.splice(i,1);score+=10;updateHud();s.checked=true;s.t=1;sayNotice('+10 نقاط — اختفى في دوامة الضوء');break;}}}
+ for(const s of shots){if(s.checked)continue;const p=clamp(s.t,0,1),x=s.x+(s.tx-s.x)*p,y=s.y+(s.ty-s.y)*p;for(let i=enemies.length-1;i>=0;i--){const e=enemies[i],r=enemyRect(e);const radius=r.size*.36;if(Math.hypot(r.x-x,r.y-y)<radius+10){burst(r.x,r.y);gameTone(980,360,.26,'sine',.07);enemies.splice(i,1);score+=10;updateHud();s.checked=true;s.t=1;sayNotice('+10 نقاط — اختفى في دوامة الضوء');break;}}}
  if(shield<=0)endGame();
 }
-function endGame(){running=false;ended=true;$('resultTitle').textContent='انتهت الجولة';$('resultText').textContent='جمعت '+score+' نقطة! حاول تحافظ على بوابة الطاقة في الجولة القادمة.';$('result').style.display='grid';}
+function endGame(){running=false;ended=true;gameTone(420,110,.55,'triangle',.08);$('resultTitle').textContent='انتهت الجولة';$('resultText').textContent='جمعت '+score+' نقطة! حاول تحافظ على بوابة الطاقة في الجولة القادمة.';$('result').style.display='grid';}
 function loop(now){if(!running)return;requestAnimationFrame(loop);if(paused){drawBackground();drawCrosshair();return;}const dt=Math.min(.04,(now-last)/1000||0);last=now;update(dt,now);drawBackground();for(const e of enemies)drawEnemy(e,now);drawShots(dt);drawBursts(dt);drawCrosshair();}
 function setAim(e){const r=canvas.getBoundingClientRect();aim.x=clamp(e.clientX-r.left,0,W);aim.y=clamp(e.clientY-r.top,0,H);$('reticle').style.left=aim.x+'px';$('reticle').style.top=aim.y+'px';}
 canvas.addEventListener('pointermove',setAim);canvas.addEventListener('pointerdown',e=>{setAim(e);if(running&&!paused)pulse();});
 $('fire').addEventListener('click',pulse);$('start').addEventListener('click',startGame);$('again').addEventListener('click',startGame);$('back').addEventListener('click',back);$('introBack').addEventListener('click',back);$('resultBack').addEventListener('click',back);
 $('pause').addEventListener('click',()=>{if(!running)return;paused=!paused;$('pause').textContent=paused?'استكمال':'إيقاف مؤقت';if(!paused){last=performance.now();} });
 function idle(){drawBackground();drawCrosshair();}idle();
+window.addEventListener('pagehide',()=>{running=false;stopCamera();stopMonsterVoice();if(audioContext){audioContext.close().catch(()=>{});audioContext=null;}});
 </script>
 </body></html>
