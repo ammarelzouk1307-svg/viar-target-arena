@@ -595,16 +595,18 @@ function renderFrame(time,frame){
   if(!viewerPose)return;
   state.ballScreen=null;
   if(state.anchor){try{const ap=frame.getPose(state.anchor.anchorSpace,state.refSpace);if(ap){const candidate=ap.transform.matrix;if(candidate&&candidate.length===16&&Array.from(candidate).every(Number.isFinite))state.rootMatrix=new Float32Array(candidate);}}catch(e){console.warn('Anchor pose unavailable; keeping last stable world pose',e);}}if(state.launcherAnchor){try{const lp=frame.getPose(state.launcherAnchor.anchorSpace,state.refSpace);if(lp){const candidate=lp.transform.matrix;if(candidate&&candidate.length===16&&Array.from(candidate).every(Number.isFinite))state.launcherMatrix=new Float32Array(candidate);}}catch(e){console.warn('Launcher anchor pose unavailable; keeping last stable world pose',e);}}
-   const ray=getAim(viewerPose.transform),hand=readHandPointer(frame),settingsRay=hand?.ray||ray;
+   const ray=getAim(viewerPose.transform),hand=readHandPointer(frame);
    state.handPointerActive=!!hand;state.currentRay=ray;
    const wasAimTarget=state.aimTarget;
    state.aimPreview=state.placed?boardPlanePoint(ray.origin,ray.direction):null;state.aimHit=state.placed?aimIntersection(ray.origin,ray.direction):null;
    smoothAimFlag(state.placed?aimBoardIntersection(ray.origin,ray.direction):false);if(state.aimTarget&&!wasAimTarget)playSfx('lock');
-   const nextSettingsItem=state.placed&&state.settingsOpen?settingsIntersection(settingsRay):null,oldSettingsHit=state.settingsHit;
+   const pointerSettingsItem=state.placed&&state.settingsOpen?settingsIntersection(ray):null;
+   const handSettingsItem=state.placed&&state.settingsOpen&&hand?settingsIntersection(hand.ray):null;
+   const nextSettingsItem=handSettingsItem!==null?handSettingsItem:pointerSettingsItem,oldSettingsHit=state.settingsHit;
    smoothSettingsSelection(nextSettingsItem);
    if(state.settingsHit!==oldSettingsHit){state.settingsDirty=true;drawSettings(state.settingsHit??-1);if(state.settingsHit!==null)playSfx('menu');}
    const handPinching=!!hand?.pinching;
-   if(handPinching&&!state.handWasPinching&&state.settingsOpen&&state.settingsHit!==null&&performance.now()-state.handPinchAt>420){state.handPinchAt=performance.now();activateSettingsItem(state.settingsHit);}
+   if(handPinching&&!state.handWasPinching&&state.settingsOpen&&handSettingsItem!==null&&state.settingsHit===handSettingsItem&&performance.now()-state.handPinchAt>420){state.handPinchAt=performance.now();activateSettingsItem(handSettingsItem);}
    state.handWasPinching=handPinching;
    const nextAudioItem=state.placed&&state.soundPanel?audioPanelIntersection(ray):null,oldAudioItem=state.aimAudioItem;
    smoothAudioSelection(nextAudioItem);if(state.aimAudioItem!==oldAudioItem&&state.soundPanel){state.soundDirty=true;if(state.aimAudioItem!==null)playSfx('menu');}
@@ -738,7 +740,7 @@ function addVoiceCommand(phrase,source='final'){
  if(t.includes('افتح الصوتيات')||t==='الصوتيات'||t.includes('قائمة الصوت')){toggleSoundPanel(true);return;}
  if(t.includes('تشغيل الصوت')||t==='افتح الصوت'||t==='شغل الصوت'){state.soundMuted=false;state.soundDirty=true;state.settingsDirty=true;drawSettings(-1);drawSoundMenu(-1);playSfx('turn');showARNotice('تم تشغيل الصوت',1000);return;}
  if(t.includes('اقفل الصوتيات')||t.includes('قفل الصوتيات')||t.includes('اغلق الصوتيات')||t.includes('اخفي الصوتيات')){toggleSoundPanel(false);return;}
- if(t.includes('اضغط')){if(state.settingsHit!==null){activateSettingsItem(state.settingsHit);return;}if(state.soundPanel&&state.aimAudioItem!==null){activateSoundItem(state.aimAudioItem);return;}if(state.aimTarget){toggleSoundPanel();return;}showARNotice('وجّه المؤشر إلى الهدف أو قائمة الصوتيات أولاً',1300);return;}
+ if(t.includes('اضغط')||t==='ضغط'){if(state.settingsHit!==null){activateSettingsItem(state.settingsHit);return;}if(state.soundPanel&&state.aimAudioItem!==null){activateSoundItem(state.aimAudioItem);return;}if(state.aimTarget){toggleSoundPanel();return;}showARNotice('وجّه المؤشر إلى الهدف أو قائمة الصوتيات أولاً',1300);return;}
  if(t==='شد'||t.includes('اسحب')||t.includes('شد للخلف')){if(state.difficulty==='hard'&&state.launcherPlaced){state.voicePull=.78;state.ballPull=.78;showARNotice('تم شد المطاط — قل ارمي أو سيب',1600);playSfx('lock');}else showARNotice('السحب متاح في المستوى الصعب فقط',1200);return;}
  if(t==='ارمي'||t==='ارم'||t==='سيب'){startShot(state.voicePull||.62);state.voicePull=0;return;}
  if(t.includes('صوت الاطلاق')){playSfx('shot');return;}
@@ -761,7 +763,7 @@ function stopVoice(){
 function fastInterimCandidate(text){
  const t=normalize(text);
  if(!t)return '';
- const exact=new Set(['اضرب','ضرب','اطلق','ارمي','ارم','سيب','شد','اسحب','ثبت','ثبتي','تثبيت','ثبت المسند','ثبت المقلاع','اضغط','التالي','نعم','ايوه','اه','تمام','موافق','لا','الغاء','الغي','انهاء اللعبه','انهاء التجربه','اعادة الجولة','اعاده الجوله','جوله جديده','جولة جديدة','مكان جديد','ابدا','ابدأ','اعدادات','الاعدادات','اعدادات تاني','الاعدادات تاني','اقفل الاعدادات','قفل الاعدادات','افتح الاعدادات','اقفل الصوتيات','قفل الصوتيات','حركة الهدف','الهدف متحرك','وقف الحركة','الهدف ثابت','سرعة بطيئة','سرعة متوسطة','سرعة سريعة']);
+ const exact=new Set(['اضرب','ضرب','اطلق','ارمي','ارم','سيب','شد','اسحب','ثبت','ثبتي','تثبيت','ثبت المسند','ثبت المقلاع','اضغط','ضغط','التالي','نعم','ايوه','اه','تمام','موافق','لا','الغاء','الغي','انهاء اللعبه','انهاء التجربه','اعادة الجولة','اعاده الجوله','جوله جديده','جولة جديدة','مكان جديد','ابدا','ابدأ','اعدادات','الاعدادات','اعدادات تاني','الاعدادات تاني','اقفل الاعدادات','قفل الاعدادات','افتح الاعدادات','اقفل الصوتيات','قفل الصوتيات','حركة الهدف','الهدف متحرك','وقف الحركة','الهدف ثابت','سرعة بطيئة','سرعة متوسطة','سرعة سريعة']);
  if(exact.has(t))return t;
  if(/^(اضرب|ثبت|اضغط|التالي|نعم|لا)(\s|$)/.test(t))return t;
  return '';
