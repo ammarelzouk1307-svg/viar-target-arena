@@ -124,7 +124,7 @@ function clearLauncherPlacement(){
 function toggleARSettings(open){
  state.settingsOpen=!!open;state.settingsHit=null;state.settingsCandidate=null;state.settingsCandidateCount=0;
  state.settingsDirty=true;drawSettings(-1);
- if(state.settingsOpen){showARNotice('ظهرت الإعدادات — قل الفوز من 20، حركة الهدف، سرعة بطيئة أو متوسطة أو سريعة، أو الإعدادات تاني للإغلاق',2600);playSfx('menu');}
+ if(state.settingsOpen){showARNotice('ظهرت الإعدادات — قل «قفل الإعدادات» لإغلاقها. اختر ثابتة أو فوق وتحت أو يمين وشمال.',2600);playSfx('menu');}
  else{showARNotice('تم إغلاق الإعدادات',1100);playSfx('menu');}
 }
 function setWinScore(value){
@@ -136,13 +136,14 @@ function setWinScore(value){
 function setTargetMotion(enabled){
   state.targetMoving=!!enabled;state.settingsDirty=true;drawSettings(-1);
   const direction=state.targetMotionAxis==='vertical'?'فوق وتحت':'يمينًا وشمالًا';
-  scoreUpdate(state.targetMoving?'الهدف يتحرك '+direction:'تم تثبيت الهدف في مكانه');
-  playSfx('menu');showARNotice(state.targetMoving?'تم تشغيل حركة الهدف '+direction:'تم إيقاف حركة الهدف',1500);
+  scoreUpdate(state.targetMoving?'لوحة التصويب تتحرك '+direction:'حركة لوحة التصويب متوقفة');
+  playSfx('menu');showARNotice(state.targetMoving?'لوحة التصويب تتحرك '+direction:'تم منع حركة لوحة التصويب',1500);
  }
  function setTargetMotionAxis(axis){
-  if(axis!=='vertical'){showARNotice('الحركة المتاحة للوحة التصويب: فوق وتحت فقط',1500);return;}
-  state.targetMotionAxis='vertical';state.targetMoving=true;state.settingsDirty=true;drawSettings(-1);
-  scoreUpdate('حركة لوحة التصويب: فوق وتحت');playSfx('confirm');showARNotice('لوحة التصويب تتحرك فوق وتحت فقط',1700);
+  if(!['vertical','horizontal'].includes(axis))return;
+  state.targetMotionAxis=axis;state.targetMoving=true;state.settingsDirty=true;drawSettings(-1);
+  const direction=axis==='vertical'?'فوق وتحت':'يمين وشمال';
+  scoreUpdate('حركة لوحة التصويب: '+direction);playSfx('confirm');showARNotice('لوحة التصويب تتحرك '+direction,1700);
  }
  function setTargetSpeed(speed){
  if(!['slow','medium','fast'].includes(speed))return;
@@ -236,38 +237,58 @@ function drawMesh(mesh,model,view,proj,color,texture=null){if(!mesh)return;const
 function drawScore(last=''){
  if(!scoreCanvas)return;const c=scoreCanvas,ctx=c.getContext('2d');ctx.clearRect(0,0,512,512);const g=ctx.createRadialGradient(190,150,20,256,256,260);g.addColorStop(0,'#174d35');g.addColorStop(1,'#020907');ctx.fillStyle=g;ctx.beginPath();ctx.arc(256,256,248,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#43f2a1';ctx.lineWidth=10;ctx.stroke();ctx.direction='rtl';ctx.textAlign='center';ctx.fillStyle='#d8ffea';ctx.font='900 42px system-ui';ctx.fillText('لوحة النقاط',256,82);ctx.fillStyle='#8effc4';ctx.font='bold 24px system-ui';ctx.fillText('المطلوب: '+state.winScore+' نقطة للفوز',256,124);const list=state.players.slice(0,6),gap=list.length>4?43:49,start=188;list.forEach((p,i)=>{const y=start+i*gap;if(i===state.turn&&!state.gameOver){ctx.fillStyle='#ffffff25';ctx.beginPath();if(typeof ctx.roundRect==='function')ctx.roundRect(72,y-30,368,40,16);else ctx.rect(72,y-30,368,40);ctx.fill();}ctx.fillStyle='#e5fff0';ctx.font='bold 27px system-ui';ctx.fillText((i===state.turn&&!state.gameOver?'◀ ':'')+p.name+'  '+p.score,256,y);});ctx.fillStyle=state.gameOver?'#ffe58c':'#7fffb8';ctx.font='bold 22px system-ui';ctx.fillText(state.gameOver?state.winner+' فاز!':(last||'دور '+(state.players[state.turn]?.name||'')),256,470);state.scoreDirty=true;}
 function drawRules(){
- if(!rulesCanvas)return;const c=rulesCanvas,ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
- const g=ctx.createLinearGradient(0,0,c.width,c.height);g.addColorStop(0,'#123c2a');g.addColorStop(1,'#020907');ctx.fillStyle=g;
- ctx.beginPath();if(ctx.roundRect)ctx.roundRect(7,7,c.width-14,c.height-14,22);else ctx.rect(7,7,c.width-14,c.height-14);ctx.fill();ctx.strokeStyle='#43f2a1';ctx.lineWidth=5;ctx.stroke();
- ctx.direction='rtl';ctx.textAlign='center';ctx.fillStyle='#e2ffed';ctx.font='900 27px system-ui';ctx.fillText('قوانين اللعب',c.width/2,43);
- ctx.fillStyle='#a8f7c9';ctx.font='bold 17px system-ui';ctx.fillText('الصعوبة: '+(DIFFICULTY[state.difficulty]?.label||'متوسط'),c.width/2,69);
- const modeLine=state.difficulty==='hard'?'الصعب: المس الكرة على الشاشة واسحبها للخلف ثم ارفع إصبعك':state.difficulty==='easy'?'السهل: المؤشر فقط · بلا مسند أو كرة':'المتوسط: المؤشر فقط · بلا مسند أو كرة';
+ if(!rulesCanvas)return;
+ const c=rulesCanvas,ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+ const g=ctx.createLinearGradient(0,0,c.width,c.height);g.addColorStop(0,'#123c2a');g.addColorStop(1,'#020907');
+ ctx.fillStyle=g;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(7,7,c.width-14,c.height-14,22);else ctx.rect(7,7,c.width-14,c.height-14);ctx.fill();
+ ctx.strokeStyle='#43f2a1';ctx.lineWidth=5;ctx.stroke();ctx.direction='rtl';ctx.textAlign='center';
+ ctx.fillStyle='#e2ffed';ctx.font='900 25px system-ui';ctx.fillText('أقول إيه؟',c.width/2,38);
+ ctx.fillStyle='#a8f7c9';ctx.font='bold 14px system-ui';ctx.fillText('وإيه اللي هيحصل؟',c.width/2,63);
  const rows=[
-  modeLine,
-  'وجّه المؤشر إلى الهدف ثم قل: اضرب',
-  '«ابدأ» للتجهيز · «ثبّت» لوضع الهدف',
-  '«زود + الاسم» لإضافة لاعب · «التالي» للدور',
-  '«اضغط» للصوتيات · «القوانين» لعرضها',
-  'الإعدادات: اختر ثابتة أو حركة ↑↓ · «مكان جديد»',
-  '«إعادة الجولة» ثم «نعم» أو «لا» · أول 10 يفوز'
+  'ابدأ  ←  يظهر ظل الهدف',
+  'ثبّت  ←  يثبت الهدف في مكانه',
+  'اضرب  ←  تصويب وحساب النقاط',
+  'التالي  ←  تبديل دور اللاعب',
+  'الصوتيات  ←  فتح لوحة الصوتيات',
+  'اقفل الصوتيات  ←  إغلاق لوحة الصوتيات',
+  'الإعدادات  ←  فتح اختيارات الهدف',
+  'قفل الإعدادات  ←  إغلاق الإعدادات',
+  'مكان جديد  ←  إعادة وضع الهدف',
+  'إعادة الجولة  ←  تأكيد بنعم أو لا'
  ];
- rows.forEach((t,i)=>{const y=104+i*32;ctx.fillStyle=i===0?'#25e99422':i%2?'#ffffff0d':'#ffffff18';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(14,y-21,c.width-28,27,8);else ctx.rect(14,y-21,c.width-28,27);ctx.fill();ctx.fillStyle=i===0?'#9fffc5':'#e4fff0';ctx.font=i===0?'bold 14px system-ui':'bold 13px system-ui';ctx.fillText(t,c.width/2,y);});
+ rows.forEach((t,i)=>{const y=91+i*21;ctx.fillStyle=i%2?'#ffffff0d':'#ffffff18';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(14,y-13,c.width-28,19,7);else ctx.rect(14,y-13,c.width-28,19);ctx.fill();ctx.fillStyle='#e4fff0';ctx.font='bold 11px system-ui';ctx.fillText(t,c.width/2,y+1);});
+ ctx.fillStyle='#83cba3';ctx.font='10px system-ui';ctx.fillText('قل الجملة كما هي بصوت واضح',c.width/2,309);
  state.rulesDirty=true;
 }
 function uploadRules(){if(!state.rulesDirty||!rulesCanvas||!rulesTexture)return;gl.bindTexture(gl.TEXTURE_2D,rulesTexture);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,rulesCanvas);state.rulesDirty=false;}
 function drawSettings(active=-1){
-  if(!settingsCanvas)return;const c=settingsCanvas,ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);const g=ctx.createLinearGradient(0,0,c.width,c.height);g.addColorStop(0,'#183e30');g.addColorStop(1,'#06100c');ctx.fillStyle=g;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(7,7,c.width-14,c.height-14,22);else ctx.rect(7,7,c.width-14,c.height-14);ctx.fill();ctx.strokeStyle='#62f5ae';ctx.lineWidth=5;ctx.stroke();ctx.direction='rtl';ctx.textAlign='center';ctx.fillStyle='#e5fff0';ctx.font='900 27px system-ui';ctx.fillText('الإعدادات',c.width/2,48);ctx.fillStyle='#a9edc7';ctx.font='bold 14px system-ui';ctx.fillText('قل الإعدادات تاني للإغلاق',c.width/2,77);
-  const rows=[['سهل','easy'],['متوسط','medium'],['صعب','hard'],[state.soundMuted?'تشغيل الصوت':'كتم الصوت','sound'],['ثابتة','fixed'],['تتحرك ↑ ↓','vertical']];rows.forEach((row,i)=>{const y=105+i*48;const selected=(row[1]===state.difficulty)||(row[1]==='sound'&&state.soundMuted)||(row[1]==='fixed'&&!state.targetMoving)||(row[1]==='vertical'&&state.targetMoving);ctx.beginPath();if(ctx.roundRect)ctx.roundRect(23,y,c.width-46,42,11);else ctx.rect(23,y,c.width-46,42);ctx.fillStyle=i===active?'#31f39a66':selected?'#1c875b77':'#ffffff12';ctx.fill();ctx.strokeStyle=i===active?'#d8ffe8':selected?'#71f5b0':'#ffffff28';ctx.lineWidth=i===active?3:1;ctx.stroke();ctx.fillStyle='#effff5';ctx.font='bold 19px system-ui';ctx.fillText(row[0],c.width/2,y+28);});
-  const speedLabel=({slow:'بطيئة',medium:'متوسطة',fast:'سريعة'})[state.targetSpeed]||'متوسطة';
-  const direction=state.targetMotionAxis==='vertical'?'فوق وتحت':'يمين وشمال';
-  ctx.fillStyle='#d9ffe9';ctx.font='bold 11px system-ui';ctx.fillText('الفوز: '+state.winScore+' نقطة',c.width/2,430);
-  ctx.fillStyle='#a9edc7';ctx.font='11px system-ui';ctx.fillText('الحركة: '+direction+' · '+(state.targetMoving?'تعمل':'متوقفة')+' · السرعة: '+speedLabel,c.width/2,456);
-  state.settingsDirty=true;
- }
- function uploadSettings(){if(!state.settingsDirty||!settingsCanvas||!settingsTexture)return;gl.bindTexture(gl.TEXTURE_2D,settingsTexture);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,settingsCanvas);state.settingsDirty=false;}
+ if(!settingsCanvas)return;
+ const c=settingsCanvas,ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+ const g=ctx.createLinearGradient(0,0,c.width,c.height);g.addColorStop(0,'#183e30');g.addColorStop(1,'#06100c');
+ ctx.fillStyle=g;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(7,7,c.width-14,c.height-14,22);else ctx.rect(7,7,c.width-14,c.height-14);ctx.fill();
+ ctx.strokeStyle='#62f5ae';ctx.lineWidth=5;ctx.stroke();ctx.direction='rtl';ctx.textAlign='center';
+ ctx.fillStyle='#e5fff0';ctx.font='900 27px system-ui';ctx.fillText('الإعدادات',c.width/2,48);
+ ctx.fillStyle='#a9edc7';ctx.font='bold 14px system-ui';ctx.fillText('للقفل قل: قفل الإعدادات',c.width/2,77);
+ const rows=[['سهل','easy'],['متوسط','medium'],['صعب','hard'],[state.soundMuted?'تشغيل الصوت':'كتم الصوت','sound'],['ثابتة','fixed'],['تتحرك ↑ ↓','vertical'],['تتحرك ← →','horizontal']];
+ rows.forEach((row,i)=>{
+  const y=105+i*48;
+  const motionChoice=row[1]==='vertical'||row[1]==='horizontal';
+  const selected=(row[1]===state.difficulty)||(row[1]==='sound'&&state.soundMuted)||(row[1]==='fixed'&&!state.targetMoving)||(motionChoice&&state.targetMoving&&row[1]===state.targetMotionAxis);
+  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(23,y,c.width-46,42,11);else ctx.rect(23,y,c.width-46,42);
+  ctx.fillStyle=i===active?'#31f39a66':selected?'#1c875b77':'#ffffff12';ctx.fill();
+  ctx.strokeStyle=i===active?'#d8ffe8':selected?'#71f5b0':'#ffffff28';ctx.lineWidth=i===active?3:1;ctx.stroke();
+  ctx.fillStyle='#effff5';ctx.font='bold 19px system-ui';ctx.fillText(row[0],c.width/2,y+28);
+ });
+ const speedLabel=({slow:'بطيئة',medium:'متوسطة',fast:'سريعة'})[state.targetSpeed]||'متوسطة';
+ const direction=state.targetMotionAxis==='vertical'?'فوق وتحت':'يمين وشمال';
+ ctx.fillStyle='#d9ffe9';ctx.font='bold 11px system-ui';ctx.fillText('الفوز: '+state.winScore+' نقطة',c.width/2,430);
+ ctx.fillStyle='#a9edc7';ctx.font='11px system-ui';ctx.fillText('حركة لوحة التصويب: '+(state.targetMoving?direction+' · '+speedLabel:'متوقفة'),c.width/2,456);
+ state.settingsDirty=true;
+}
+function uploadSettings(){if(!state.settingsDirty||!settingsCanvas||!settingsTexture)return;gl.bindTexture(gl.TEXTURE_2D,settingsTexture);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,settingsCanvas);state.settingsDirty=false;}
 function settingsModel(){const b=targetModel(false);return b?multiply(multiply(b,translate(-1.45,0,.028)),scale(.335,.50,1)):null;}
-function settingsIntersection(ray){if(!state.settingsOpen)return null;const model=settingsModel();if(!model)return null;const inv=invert(model);if(!inv)return null;const o=point(inv,ray.origin),d=point(inv,ray.direction,0);if(Math.abs(d[2])<1e-5)return null;const t=(.008-o[2])/d[2];if(t<=0)return null;const x=o[0]+d[0]*t,y=o[1]+d[1]*t;if(x<-.5||x>.5||y<-.5||y>.5)return null;const row=Math.round((.2375-y)/.1);const rowCenter=.2375-row*.1;return row>=0&&row<6&&Math.abs(y-rowCenter)<=.044?row:null;}
-function activateSettingsItem(index){if(index===0){setDifficulty('easy');}else if(index===1){setDifficulty('medium');}else if(index===2){setDifficulty('hard');}else if(index===3){state.soundMuted=!state.soundMuted;state.settingsDirty=true;drawSettings(-1);if(!state.soundMuted)playSfx('confirm');showARNotice(state.soundMuted?'تم كتم الصوت':'تم تشغيل الصوت',1100);}else if(index===4){setTargetMotion(false);}else if(index===5){setTargetMotionAxis('vertical');}}
+function settingsIntersection(ray){if(!state.settingsOpen)return null;const model=settingsModel();if(!model)return null;const inv=invert(model);if(!inv)return null;const o=point(inv,ray.origin),d=point(inv,ray.direction,0);if(Math.abs(d[2])<1e-5)return null;const t=(.008-o[2])/d[2];if(t<=0)return null;const x=o[0]+d[0]*t,y=o[1]+d[1]*t;if(x<-.5||x>.5||y<-.5||y>.5)return null;const row=Math.round((.2375-y)/.1);const rowCenter=.2375-row*.1;return row>=0&&row<7&&Math.abs(y-rowCenter)<=.044?row:null;}
+function activateSettingsItem(index){if(index===0){setDifficulty('easy');}else if(index===1){setDifficulty('medium');}else if(index===2){setDifficulty('hard');}else if(index===3){state.soundMuted=!state.soundMuted;state.settingsDirty=true;drawSettings(-1);if(!state.soundMuted)playSfx('confirm');showARNotice(state.soundMuted?'تم كتم الصوت':'تم تشغيل الصوت',1100);}else if(index===4){setTargetMotion(false);}else if(index===5){setTargetMotionAxis('vertical');}else if(index===6){setTargetMotionAxis('horizontal');}}
 
 function uploadScore(){if(!state.scoreDirty)return;gl.bindTexture(gl.TEXTURE_2D,scoreTexture);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,scoreCanvas);state.scoreDirty=false;}
 function scoreUpdate(text=''){drawScore(text);}
@@ -507,7 +528,8 @@ function voiceActionKey(t){
  if(/^(نعم|ايوه|اه|تمام|موافق|لا|لأ|الغاء|الغي)(\s|$)/.test(t))return 'confirm:'+t.split(' ')[0];
  if(/^(اعادة الجولة|اعاده الجوله|جولة جديدة|جوله جديده|ابدأ من جديد|ابدا من جديد)$/.test(t))return 'reset-request';
  if(/^(التالي|الدور التالي|مكان جديد|غير المكان|ابدأ|ابدا|شغل|إنهاء اللعبة|انهاء اللعبه)$/.test(t))return t;
- if(/^(اعدادات|الاعدادات|اعدادات تاني|الاعدادات تاني|اقفل الاعدادات|افتح الاعدادات)$/.test(t))return 'settings:'+t;
+ if(/^(اعدادات|الاعدادات|اعدادات تاني|الاعدادات تاني|اقفل الاعدادات|قفل الاعدادات|افتح الاعدادات)$/.test(t))return 'settings:'+t;
+ if(/^(اقفل الصوتيات|قفل الصوتيات|اغلق الصوتيات|اخفي الصوتيات)$/.test(t))return 'audio-guide-close';
  return '';
 }
 function requestRoundReset(){
@@ -543,7 +565,7 @@ function addVoiceCommand(phrase,source='final'){
  if(/^(اعادة الجولة|اعاده الجوله|اعد الجوله|جولة جديدة|جوله جديده|اعادة اللعب|اعاده اللعبه|ابدأ من جديد|ابدا من جديد|صفر النقاط)$/.test(t)){
   requestRoundReset();return;
  }
- if(t==='القوانين'||t==='قانون'||t.includes('اعرض القوانين')||t.includes('اظهر القوانين')){drawRules();state.rulesDirty=true;showARNotice('لوحة القوانين ظاهرة بجانب لوحة النقاط طوال الجولة',1900);return;}
+ if(t==='القوانين'||t==='قانون'||t==='الاوامر'||t==='المساعدة'||t.includes('اعرض القوانين')||t.includes('اظهر القوانين')){drawRules();state.rulesDirty=true;showARNotice('لوحة «أقول إيه؟ وإيه اللي هيحصل؟» ظاهرة بجانب النقاط',1900);return;}
  if(t.includes('اعدادات تاني')||t.includes('الاعدادات تاني')||t.includes('اقفل الاعدادات')||t.includes('اغلق الاعدادات')||t.includes('قفل الاعدادات')){
   if(state.settingsOpen)toggleARSettings(false);else showARNotice('الإعدادات مغلقة بالفعل',1000);return;
  }
@@ -554,7 +576,7 @@ function addVoiceCommand(phrase,source='final'){
   const value=spokenWinScore(t);if(value!==null){setWinScore(value);}else showARNotice('قل مثلًا: الفوز من 20 نقطة. الخيارات 5 أو 10 أو 15 أو 20 أو 25 أو 30',2600);return;
  }
  if(t.includes('فوق وتحت')||t.includes('عمودي')||t.includes('راسي')){setTargetMotionAxis('vertical');return;}
- if(t.includes('يمين وشمال')||t.includes('يمين ويسار')||t.includes('افقي')||t.includes('عرضي')){showARNotice('لوحة التصويب تتحرك فوق وتحت فقط',1600);return;}
+ if(t.includes('يمين وشمال')||t.includes('يمين ويسار')||t.includes('افقي')||t.includes('عرضي')){setTargetMotionAxis('horizontal');return;}
  if(t.includes('سرعة')||t.includes('سرعه')){
   if(t.includes('بطيء')||t.includes('بطيئ')||t.includes('بطيئة')||t.includes('بطيئه'))setTargetSpeed('slow');
   else if(t.includes('سريع'))setTargetSpeed('fast');
@@ -562,7 +584,7 @@ function addVoiceCommand(phrase,source='final'){
   else showARNotice('قل سرعة بطيئة أو سرعة متوسطة أو سرعة سريعة',2100);
   return;
  }
- if(t.includes('وقف الحركة')||t.includes('اقفل الحركة')||t.includes('ثبّت الهدف')||t.includes('ثبت الهدف')||t.includes('الهدف ثابت')||t.includes('خلي الهدف ثابت')){
+ if(t.includes('وقف الحركة')||t.includes('اقفل الحركة')||t.includes('امنع الحركة')||t.includes('بدون حركة')||t.includes('ثبّت الهدف')||t.includes('ثبت الهدف')||t.includes('الهدف ثابت')||t.includes('خلي الهدف ثابت')||t.includes('خلي اللوحة ثابتة')){
   setTargetMotion(false);return;
  }
  if(t.includes('حركة الهدف')||t.includes('خلي الهدف يتحرك')||t.includes('حرك الهدف')||t.includes('الهدف متحرك')||t.includes('شغل الحركة')||t.includes('شغل تحريك الهدف')||t==='متحرك'){
@@ -579,7 +601,7 @@ function addVoiceCommand(phrase,source='final'){
  if(t.includes('كتم الصوت')){state.soundMuted=true;state.soundDirty=true;state.settingsDirty=true;drawSettings(-1);drawSoundMenu(-1);showARNotice('تم كتم الصوت',1000);return;}
  if(t.includes('افتح الصوتيات')||t==='الصوتيات'||t.includes('قائمة الصوت')){toggleSoundPanel(true);return;}
  if(t.includes('تشغيل الصوت')||t==='افتح الصوت'||t==='شغل الصوت'){state.soundMuted=false;state.soundDirty=true;state.settingsDirty=true;drawSettings(-1);drawSoundMenu(-1);playSfx('turn');showARNotice('تم تشغيل الصوت',1000);return;}
- if(t.includes('اقفل الصوتيات')){toggleSoundPanel(false);return;}
+ if(t.includes('اقفل الصوتيات')||t.includes('قفل الصوتيات')||t.includes('اغلق الصوتيات')||t.includes('اخفي الصوتيات')){toggleSoundPanel(false);return;}
  if(t.includes('اضغط')){if(state.settingsHit!==null){activateSettingsItem(state.settingsHit);return;}if(state.soundPanel&&state.aimAudioItem!==null){activateSoundItem(state.aimAudioItem);return;}if(state.aimTarget){toggleSoundPanel();return;}showARNotice('وجّه المؤشر إلى الهدف أو قائمة الصوتيات أولاً',1300);return;}
  if(t==='شد'||t.includes('اسحب')||t.includes('شد للخلف')){if(state.difficulty==='hard'&&state.launcherPlaced){state.voicePull=.78;state.ballPull=.78;showARNotice('تم شد المطاط — قل ارمي أو سيب',1600);playSfx('lock');}else showARNotice('السحب متاح في المستوى الصعب فقط',1200);return;}
  if(t==='ارمي'||t==='ارم'||t==='سيب'){startShot(state.voicePull||.62);state.voicePull=0;return;}
@@ -603,7 +625,7 @@ function stopVoice(){
 function fastInterimCandidate(text){
  const t=normalize(text);
  if(!t)return '';
- const exact=new Set(['اضرب','ضرب','اطلق','ارمي','ارم','سيب','شد','اسحب','ثبت','ثبتي','تثبيت','ثبت المسند','ثبت المقلاع','اضغط','التالي','نعم','ايوه','اه','تمام','موافق','لا','الغاء','الغي','انهاء اللعبه','انهاء التجربه','اعادة الجولة','اعاده الجوله','جوله جديده','جولة جديدة','مكان جديد','ابدا','ابدأ','اعدادات','الاعدادات','اعدادات تاني','الاعدادات تاني','اقفل الاعدادات','افتح الاعدادات','حركة الهدف','الهدف متحرك','وقف الحركة','الهدف ثابت','سرعة بطيئة','سرعة متوسطة','سرعة سريعة']);
+ const exact=new Set(['اضرب','ضرب','اطلق','ارمي','ارم','سيب','شد','اسحب','ثبت','ثبتي','تثبيت','ثبت المسند','ثبت المقلاع','اضغط','التالي','نعم','ايوه','اه','تمام','موافق','لا','الغاء','الغي','انهاء اللعبه','انهاء التجربه','اعادة الجولة','اعاده الجوله','جوله جديده','جولة جديدة','مكان جديد','ابدا','ابدأ','اعدادات','الاعدادات','اعدادات تاني','الاعدادات تاني','اقفل الاعدادات','قفل الاعدادات','افتح الاعدادات','اقفل الصوتيات','قفل الصوتيات','حركة الهدف','الهدف متحرك','وقف الحركة','الهدف ثابت','سرعة بطيئة','سرعة متوسطة','سرعة سريعة']);
  if(exact.has(t))return t;
  if(/^(اضرب|ثبت|اضغط|التالي|نعم|لا)(\s|$)/.test(t))return t;
  return '';
