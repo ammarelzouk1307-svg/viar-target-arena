@@ -105,7 +105,7 @@ function clearLauncherPlacement(){
 function toggleARSettings(open){
  state.settingsOpen=!!open;state.settingsHit=null;state.settingsCandidate=null;state.settingsCandidateCount=0;
  state.settingsDirty=true;drawSettings(-1);
- if(state.settingsOpen){showARNotice('ظهرت الإعدادات — قل الفوز من 20، حركة الهدف، سرعة سريعة، أو الإعدادات تاني للإغلاق',2600);playSfx('menu');}
+ if(state.settingsOpen){showARNotice('ظهرت الإعدادات — قل الفوز من 20، حركة الهدف، سرعة بطيئة أو متوسطة أو سريعة، أو الإعدادات تاني للإغلاق',2600);playSfx('menu');}
  else{showARNotice('تم إغلاق الإعدادات',1100);playSfx('menu');}
 }
 function setWinScore(value){
@@ -227,7 +227,6 @@ function drawSettings(active=-1){
  const speedLabel=({slow:'بطيئة',medium:'متوسطة',fast:'سريعة'})[state.targetSpeed]||'متوسطة';
  ctx.fillStyle='#d9ffe9';ctx.font='bold 10px system-ui';ctx.fillText('الفوز: '+state.winScore+' | قل الفوز من 5 أو 10 أو 15 أو 20 أو 25 أو 30',c.width/2,365);
  ctx.fillStyle='#a9edc7';ctx.font='10px system-ui';ctx.fillText('الهدف: '+(state.targetMoving?'متحرك':'ثابت')+' | السرعة: '+speedLabel,c.width/2,378);
- ctx.fillStyle='#83c6a2';ctx.font='9px system-ui';ctx.fillText('قل حركة الهدف أو سرعة بطيئة / متوسطة / سريعة',c.width/2,389);
  state.settingsDirty=true;
 }
 function uploadSettings(){if(!state.settingsDirty||!settingsCanvas||!settingsTexture)return;gl.bindTexture(gl.TEXTURE_2D,settingsTexture);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,settingsCanvas);state.settingsDirty=false;}
