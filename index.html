@@ -16,7 +16,7 @@ body{min-height:100vh;display:flex;justify-content:center;padding:22px 16px 34px
 .logo svg{width:52px;height:52px}.eyebrow{font-size:10px;letter-spacing:3px;color:var(--gold);font-weight:900}.header h1{font-size:clamp(36px,8vw,58px);letter-spacing:5px;margin:6px 0 0;font-weight:1000}.header p{margin:8px auto 0;max-width:480px;color:var(--muted);font-size:13px;line-height:1.9}
 .choose{font-size:15px;text-align:center;color:#dcece2;margin:4px 0 15px;font-weight:800}.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .game{position:relative;overflow:hidden;min-height:300px;padding:22px 20px 20px;border:1px solid #b9e7cd20;border-radius:25px;background:linear-gradient(155deg,#11281eeb,#09150fef);box-shadow:0 18px 50px #0005;display:flex;flex-direction:column;align-items:center;text-align:center;transition:transform .22s,border-color .22s,box-shadow .22s}
-.game:before{content:"";position:absolute;width:210px;height:210px;border-radius:50%;filter:blur(55px);opacity:.13;top:-100px;right:-60px;background:var(--accent)}.game.target{--accent:#27f29a}.game.bottle{--accent:#e5c46b}
+.game:before{content:"";position:absolute;width:210px;height:210px;border-radius:50%;filter:blur(55px);opacity:.13;top:-100px;right:-60px;background:var(--accent)}.game.target{--accent:#27f29a}.game.bottle{--accent:#e5c46b}.game.shadows{--accent:#a78bfa}
 .game:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--accent) 65%,transparent);box-shadow:0 22px 56px #0008}
 .art{width:124px;height:124px;margin:2px auto 14px;border-radius:28px;display:grid;place-items:center;background:linear-gradient(145deg,#ffffff10,#0006);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);box-shadow:inset 0 0 24px #ffffff08}.art svg{width:88px;height:88px;overflow:visible}
 .game h2{font-size:22px;margin:0 0 7px}.game p{color:#aec3b6;font-size:12px;line-height:1.9;margin:0 auto 18px;max-width:300px;min-height:69px}.tag{font-size:10px;color:var(--accent);font-weight:900;letter-spacing:.5px;margin-bottom:12px}
@@ -29,7 +29,7 @@ body{min-height:100vh;display:flex;justify-content:center;padding:22px 16px 34px
 <main class="shell">
 <header class="header">
   <div class="logo" aria-label="VIAR"><svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="26" stroke="#e5c46b" stroke-width="2.5"/><circle cx="32" cy="32" r="17" stroke="#27f29a" stroke-width="2.5"/><circle cx="32" cy="32" r="7" stroke="#e5c46b" stroke-width="2.5"/><path d="M32 2v12M32 50v12M2 32h12M50 32h12" stroke="#e5c46b" stroke-width="2" stroke-linecap="round"/></svg></div>
-  <div class="eyebrow">REAL WORLD AR GAMES</div><h1>VIAR</h1><p>تطبيق واحد، ولعبتان بالواقع المعزز. اختار اللعبة اللي تحب تبدأ بيها.</p>
+  <div class="eyebrow">REAL WORLD AR GAMES</div><h1>VIAR</h1><p>تطبيق واحد، وثلاث ألعاب تختار منها اللي تحب تبدأ بيها.</p>
 </header>
 <div class="choose">اختر اللعبة</div>
 <section class="games" aria-label="اختيار اللعبة">
@@ -43,8 +43,13 @@ body{min-height:100vh;display:flex;justify-content:center;padding:22px 16px 34px
     <div class="tag">BOTTLE ARENA · 02</div><h2>لعبة إسقاط الزجاجات</h2><p>ثبّت طاولة الزجاجات ثم طاولة الكرات، والتقط كراتك وارمها لإسقاط الزجاجات.</p>
     <button class="play" onclick="location.href='bottle.html'">العب Bottle Arena ←</button>
   </article>
+  <article class="game shadows">
+    <div class="art"><svg viewBox="0 0 100 100" fill="none"><path d="M50 9 60 31 85 26 72 48 91 66 64 67 50 91 36 67 9 66 28 48 15 26 40 31Z" fill="#a78bfa" fill-opacity=".2" stroke="#c4b5fd" stroke-width="2.5"/><circle cx="50" cy="49" r="18" fill="#18132d" stroke="#a78bfa" stroke-width="2.5"/><path d="M42 48c4-7 12-7 16 0M44 57q6 5 12 0" stroke="#51f0c0" stroke-width="3" stroke-linecap="round"/><path d="M50 4v9M96 50h-9M50 96v-9M4 50h9" stroke="#e7c66e" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+    <div class="tag">SHADOW GUARDIANS · 03</div><h2>حُرّاس الظل</h2><p>مخلوقات خيالية تركض نحو بوابة الطاقة. وجّه المؤشر وأطلق نبضات الضوء لإعادتها إلى عالمها.</p>
+    <button class="play" onclick="location.href='shadows.html'">العب حراس الظل ←</button>
+  </article>
 </section>
-<div class="footer"><b>ملاحظة:</b> تشغيل الواقع المعزز يحتاج HTTPS ومتصفحًا وجهازًا يدعمان WebXR. التقاط الكرة بحركة اليد في Bottle Arena يحتاج دعم Hand Tracking.</div>
+<div class="footer"><b>ملاحظة:</b> لعبتا الواقع المعزز تحتاجان HTTPS ومتصفحًا وجهازًا يدعمان WebXR. التقاط الكرات باليد في Bottle Arena يحتاج دعم Hand Tracking، مع إمكانية الرمي باللمس كبديل.</div>
 </main>
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Service Worker:',err)));}
