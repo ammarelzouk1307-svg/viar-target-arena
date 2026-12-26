@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'viar-games-v3';
+const CACHE_NAME = 'viar-games-v4';
 const APP_SCOPE = new URL('./', self.registration.scope);
 
 const FILES_TO_CACHE = [
@@ -8,6 +8,7 @@ const FILES_TO_CACHE = [
   './index.html',
   './target.html',
   './bottle.html',
+  './basketball.html',
   './manifest.webmanifest',
   './viar-192.png',
   './viar-512.png'
