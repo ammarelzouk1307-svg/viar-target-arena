@@ -174,7 +174,7 @@ function setTargetMotion(enabled){
  playSfx('menu');showARNotice('سرعة حركة الهدف '+label,1500);
 }
 function spokenWinScore(t){
- const numeric=t.match(/(?:^|\\s)(\\d{1,3})(?:$|\\s)/);if(numeric){const n=Number(numeric[1]);return n>=5&&n<=100&&n%5===0?n:null;}
+ const numeric=t.match(/(?:^|\s)(\d{1,3})(?:$|\s)/);if(numeric){const n=Number(numeric[1]);return n>=5&&n<=100&&n%5===0?n:null;}
  const words=[['خمسة وتسعين',95],['خمسه وتسعين',95],['خمسة وثمانين',85],['خمسه وثمانين',85],['خمسة وسبعين',75],['خمسه وسبعين',75],['خمسة وستين',65],['خمسه وستين',65],['خمسة وخمسين',55],['خمسه وخمسين',55],['خمسة واربعين',45],['خمسه واربعين',45],['خمسة وثلاثين',35],['خمسه وثلاثين',35],['مئة',100],['مية',100],['ميه',100],['مائه',100],['تسعين',90],['ثمانين',80],['سبعين',70],['ستين',60],['خمسين',50],['اربعين',40],['ثلاثين',30],['خمسة وعشرين',25],['خمسه وعشرين',25],['خمسة عشر',15],['خمسه عشر',15],['خمستاشر',15],['خمستعشر',15],['عشرين',20],['عشرون',20],['عشرة',10],['عشره',10],['خمسة',5],['خمسه',5]];
  for(const [word,value] of words)if(t.includes(word))return value;
  return null;
@@ -352,7 +352,7 @@ function speakWinAnnouncement(name){
 function triggerWin(player){
  if(state.gameOver)return;
  state.gameOver=true;state.winner=player?.name||'عمار';state.winStarted=performance.now();state.winUntil=state.winStarted+4700;state.winTextureAt=0;
- scoreUpdate(state.winner+' كسب!');playSfx('win');speakWinAnnouncement(state.winner);showARNotice(state.winner+' كسب!',4600);
+ scoreUpdate(state.winner+' كسب!');playSfx('win');speakWinAnnouncement(state.winner);
  clearTimeout(state.winResetTimer);
  state.winResetTimer=setTimeout(()=>{state.winResetTimer=0;if(!state.session)return;state.winUntil=0;resetScores();showARNotice('بدأت جولة جديدة تلقائيًا',1800);},4800);
 }
