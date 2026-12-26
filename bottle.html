@@ -46,7 +46,112 @@ function makeBottle(){let g=new THREE.Group();let body=new THREE.Mesh(new THREE.
 function makeBall(){let b=new THREE.Mesh(new THREE.SphereGeometry(.055,20,16),ballMat);b.userData={velocity:new THREE.Vector3(),active:true,owner:turn};return b}
 function makeGhost(type){if(ghost)scene.remove(ghost);ghost=new THREE.Group();ghost.add(makeTable(type==='bottle'?.68:.5,type==='bottle'?.42:.36));ghost.traverse(o=>{if(o.isMesh)o.material=glass}) ;scene.add(ghost)}
 function setReticle(on){reticle.visible=on}
-async function startAR(){if(!navigator.xr){toast('المتصفح لا يدعم WebXR. افتح اللعبة على متصفح يدعم الواقع المعزز.');$('help').style.display='grid';return}try{const sessionPromise=navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['local-floor','hand-tracking','dom-overlay'],domOverlay:{root:document.body}});startVoice();session=await sessionPromise;document.body.classList.add('ar-active');renderer.xr.setReferenceSpaceType('local');await renderer.xr.setSession(session);refSpace=await session.requestReferenceSpace('local');let viewer=await session.requestReferenceSpace('viewer');hitSource=await session.requestHitTestSource({space:viewer});session.addEventListener('end',()=>{session=null;hitSource=null;stopVoice();document.body.classList.remove('ar-active');$('aimCursor').style.display='none';$('help').style.display='grid';status('انتهت جلسة AR','اضغط «ابدأ اللعبة» لإعادة التشغيل')});const handReady=!!(session.enabledFeatures&&session.enabledFeatures.has('hand-tracking'));$('mode').textContent=handReady?'حالة التتبع: AR يعمل — تتبع اليد متاح':'حالة التتبع: AR يعمل — تتبع اليد غير مدعوم هنا';status('وجّه الكاميرا إلى سطح','عندما يظهر المجسم الشفاف، حرّكه ثم قل ثبّت');renderer.setAnimationLoop(render);say(handReady?'وجّه الكاميرا إلى سطح مستو ثم قل ثبت':'الواقع المعزز يعمل، لكن التقاط الكرة باليد يحتاج جهازًا يدعم تتبع اليد');}catch(e){session=null;document.body.classList.remove('ar-active');$('aimCursor').style.display='none';$('help').style.display='grid';toast('تعذر تشغيل الواقع المعزز: '+e.message)}}
+async function ensureMicrophonePermission(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    throw new Error('المتصفح لا يتيح طلب إذن الميكروفون. افتح اللعبة في Chrome عبر HTTPS.');
+  }
+
+  let permissionState='unknown';
+  try{
+    const permission=await navigator.permissions.query({name:'microphone'});
+    permissionState=permission.state;
+  }catch(e){
+    // بعض المتصفحات لا تدعم فحص إذن الميكروفون؛ نتحقق بطلب آمن.
+  }
+
+  if(permissionState==='granted'){
+    return true;
+  }
+
+  if(permissionState==='denied'){
+    throw new Error('الميكروفون محظور لهذا الموقع. افتح إعدادات الموقع في Chrome ← الأذونات ← الميكروفون ← سماح، ثم أعد المحاولة.');
+  }
+
+  let stream;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    return true;
+  }catch(e){
+    if(e&& (e.name==='NotAllowedError'||e.name==='PermissionDeniedError')){
+      throw new Error('لم يتم السماح بالميكروفون. اختر سماح في رسالة Chrome، أو افتح إعدادات الموقع وفعّل الميكروفون.');
+    }
+    throw new Error('تعذر فتح الميكروفون: '+(e&&e.message?e.message:'تحقق من الجهاز والإعدادات.'));
+  }finally{
+    if(stream)stream.getTracks().forEach(track=>track.stop());
+  }
+}
+
+async function startAR(){
+  if(!navigator.xr){
+    toast('المتصفح لا يدعم WebXR. افتح اللعبة في Chrome على Android عبر HTTPS.');
+    $('help').style.display='grid';
+    return;
+  }
+
+  try{
+    // requestSession is called directly from the start button so the browser
+    // can show the camera permission prompt when it is not already granted.
+    const sessionPromise=navigator.xr.requestSession('immersive-ar',{
+      requiredFeatures:['hit-test'],
+      optionalFeatures:['local-floor','hand-tracking','dom-overlay'],
+      domOverlay:{root:document.body}
+    });
+
+    session=await sessionPromise;
+    document.body.classList.add('ar-active');
+
+    session.addEventListener('end',()=>{
+      session=null;
+      hitSource=null;
+      stopVoice();
+      document.body.classList.remove('ar-active');
+      $('aimCursor').style.display='none';
+      $('help').style.display='grid';
+      status('انتهت جلسة AR','اضغط «ابدأ اللعبة» لإعادة التشغيل');
+    });
+
+    // If microphone permission is already granted, this check does not open
+    // a second prompt. Otherwise the browser asks once and the temporary
+    // stream is closed immediately after permission is obtained.
+    status('السماح بالميكروفون','اسمح بالميكروفون لتشغيل أوامر اللعبة الصوتية.');
+    await ensureMicrophonePermission();
+
+    renderer.xr.setReferenceSpaceType('local');
+    await renderer.xr.setSession(session);
+    refSpace=await session.requestReferenceSpace('local');
+    let viewer=await session.requestReferenceSpace('viewer');
+    hitSource=await session.requestHitTestSource({space:viewer});
+
+    const handReady=!!(session.enabledFeatures&&session.enabledFeatures.has('hand-tracking'));
+    $('mode').textContent=handReady
+      ?'حالة التتبع: AR يعمل — تتبع اليد متاح'
+      :'حالة التتبع: AR يعمل — تتبع اليد غير مدعوم هنا';
+
+    startVoice();
+    status('وجّه الكاميرا إلى سطح','عندما يظهر المجسم الشفاف، حرّكه ثم قل ثبّت');
+    renderer.setAnimationLoop(render);
+    say(handReady
+      ?'تم السماح بالكاميرا والميكروفون. وجّه الكاميرا إلى سطح مستو ثم قل ثبت'
+      :'تم السماح بالكاميرا والميكروفون. التقاط الكرة باليد يحتاج جهازًا يدعم تتبع اليد');
+  }catch(e){
+    const oldSession=session;
+    session=null;
+    if(oldSession){try{await oldSession.end();}catch(_){}}
+    stopVoice();
+    document.body.classList.remove('ar-active');
+    $('aimCursor').style.display='none';
+    $('help').style.display='grid';
+
+    const message=e&&e.message?e.message:'تحقق من أذونات الكاميرا والميكروفون.';
+    if(e&& (e.name==='NotAllowedError'||e.name==='SecurityError')){
+      toast('الكاميرا غير مسموحة. افتح إعدادات الموقع في Chrome ← أذونات الموقع ← الكاميرا ← سماح، ثم أعد المحاولة.');
+      status('الكاميرا غير مسموحة','فعّل إذن الكاميرا للموقع ثم اضغط بدء اللعبة من جديد.');
+    }else{
+      toast(message);
+      status('تعذر بدء اللعبة',message);
+    }
+  }
+}
 function confirmPlacement(){if(!ghost||!reticle.visible){toast('وجّه الكاميرا إلى سطح حتى يظهر المجسم أولًا');return}let placed=ghost.clone(true);placed.position.copy(ghost.position);placed.quaternion.copy(ghost.quaternion);placed.scale.copy(ghost.scale);scene.add(placed);if(stage===1){bottleTable=placed;createBottles();stage=2;makeGhost('balls');status('طاولة الكرات','حرّك الطاولة الشفافة الثانية ثم قل ثبّت');say('تم تثبيت طاولة الزجاجات. الآن ضع طاولة الكرات وقل ثبت');}else if(stage===2){ballTable=placed;createBalls();stage=3;document.body.classList.add('bottle-ready');if(ghost){scene.remove(ghost);ghost=null}status('الطاولتان جاهزتان','قل «ابدأ» لبدء الجولة. المؤشر في منتصف الشاشة لتوجيه النظر.');say('تم تثبيت الطاولتين. ابدأ الجولة');$('start').textContent='ابدأ الجولة';}}
 function createBottles(){bottles=[];let base=bottleTable.position.clone();for(let i=0;i<6;i++){let b=makeBottle();b.position.set(base.x+((i%3)-1)*.16,base.y+.87,base.z+(Math.floor(i/3)-.5)*.14);scene.add(b);bottles.push(b)}}
 function createBalls(){balls=[];let p=ballTable.position;for(let i=0;i<10;i++){let b=makeBall();b.position.set(p.x-.13+(i%5)*.065,p.y+.89,p.z+.02);b.userData.owner=i<5?0:1;scene.add(b);balls.push(b)}}
