@@ -57,7 +57,7 @@ body.ar-active .panel .buttons{display:none!important}
 <div class="audio-row"><b>نعم / لا</b><span>تأكيد إعادة الجولة أو إلغاؤها.</span></div>
 <div class="audio-row"><b>رجوع</b><span>العودة إلى شاشة اختيار ألعاب VIAR.</span></div>
 <div class="audio-row"><b>الصوتيات</b><span>إظهار هذه القائمة الثابتة.</span></div>
-<div class="audio-row"><b>إغلاق الصوتيات</b><span>إخفاء هذه القائمة.</span></div>
+<div class="audio-row"><b>اقفل الصوتيات</b><span>إخفاء هذه القائمة.</span></div>
 <div class="audio-row"><b>ضم الإبهام والسبابة ثم فتحهما</b><span>التقاط الكرة ثم رميها؛ هذه إيماءة باليد وليست أمرًا صوتيًا.</span></div>
 <div class="audio-row"><b>الصوت التلقائي</b><span>يعمل عند تثبيت الطاولة، التقاط الكرة، الرمي، إصابة الزجاجة، بداية الجولة وتبديل الدور.</span></div>
 </div>
@@ -82,7 +82,7 @@ function showResetConfirm(){confirmReset=true;$('resetConfirm').classList.add('s
 function hideResetConfirm(){confirmReset=false;$('resetConfirm').classList.remove('show');}
 function goBack(){$('audioGuide').classList.remove('show');stopVoice();if(session){try{session.end()}catch(e){}}if(history.length>1){history.back();}else{location.replace('./index.html');}}
 function say(t){if('speechSynthesis'in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='ar-EG';speechSynthesis.speak(u)}}
-function toggleAudioGuide(show=true){$('audioGuide').classList.toggle('show',show);if(show){say('قائمة الصوتيات والأوامر ظهرت. اقرأ كل أمر وما يفعله. قل إغلاق الصوتيات لإخفائها.');}}
+function toggleAudioGuide(show=true){$('audioGuide').classList.toggle('show',show);if(show){say('قائمة الصوتيات والأوامر ظهرت. اقرأ كل أمر وما يفعله. قل اقفل الصوتيات لإخفائها.');}}
 function playCue(kind){
   try{
     const ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -207,9 +207,9 @@ async function startAR(){
   }
 }
 function confirmPlacement(){if(!ghost||!reticle.visible){toast('وجّه الكاميرا إلى سطح حتى يظهر المجسم أولًا');return}let placed=ghost.clone(true);placed.position.copy(ghost.position);placed.quaternion.copy(ghost.quaternion);placed.scale.copy(ghost.scale);scene.add(placed);playCue('place');if(stage===1){bottleTable=placed;createBottles();stage=2;makeGhost('balls');status('طاولة الكرات','حرّك الطاولة الشفافة الثانية ثم قل ثبّت');say('تم تثبيت طاولة الزجاجات. الآن ضع طاولة الكرات وقل ثبت');}else if(stage===2){ballTable=placed;createBalls();stage=3;document.body.classList.add('bottle-ready');if(ghost){scene.remove(ghost);ghost=null}status('الطاولتان جاهزتان','قل «ابدأ» لبدء الجولة. المؤشر في منتصف الشاشة لتوجيه النظر.');say('تم تثبيت الطاولتين. ابدأ الجولة');$('start').textContent='ابدأ الجولة';}}
-function createBottles(){bottles=[];let base=bottleTable.position.clone();for(let i=0;i<6;i++){let b=makeBottle();b.position.set(base.x+((i%3)-1)*.16,base.y+.87,base.z+(Math.floor(i/3)-.5)*.14);scene.add(b);bottles.push(b)}}
-function createBalls(){balls=[];let p=ballTable.position;for(let i=0;i<10;i++){let b=makeBall();b.position.set(p.x-.13+(i%5)*.065,p.y+.89,p.z+.02);b.userData.owner=i<5?0:1;scene.add(b);balls.push(b)}}
-function startRound(){playCue('start');turn=0;throws=[5,5];scores=[0,0];lastHand=null;lastHandTime=0;handVelocity=new THREE.Vector3();for(let b of bottles){b.userData.hit=false;b.rotation.set(0,0,0);b.position.y=bottleTable.position.y+.87}for(let b of balls){b.visible=true;b.userData.active=true;b.position.y=ballTable.position.y+.89;b.userData.velocity.set(0,0,0)}updateScore();status('دور اللاعب 1','ضم الإبهام والسبابة قرب الكرة لالتقاطها، وافتحهما للرمي.');say('دور اللاعب الأول')}
+function createBottles(){bottles=[];let base=bottleTable.position.clone();for(let i=0;i<6;i++){let b=makeBottle();b.position.set(base.x+((i%3)-1)*.16,base.y+.87,base.z+(Math.floor(i/3)-.5)*.14);b.userData.homePosition=b.position.clone();b.userData.homeQuaternion=b.quaternion.clone();scene.add(b);bottles.push(b)}}
+function createBalls(){balls=[];let p=ballTable.position;for(let i=0;i<10;i++){let b=makeBall();b.position.set(p.x-.13+(i%5)*.065,p.y+.89,p.z+.02);b.userData.owner=i<5?0:1;b.userData.homePosition=b.position.clone();b.userData.homeQuaternion=b.quaternion.clone();scene.add(b);balls.push(b)}}
+function startRound(){playCue('start');turn=0;throws=[5,5];scores=[0,0];lastHand=null;lastHandTime=0;held=null;handVelocity=new THREE.Vector3();for(let b of bottles){b.userData.hit=false;b.userData.spin=0;if(b.userData.homePosition)b.position.copy(b.userData.homePosition);else b.position.set(bottleTable.position.x,bottleTable.position.y+.87,bottleTable.position.z);if(b.userData.homeQuaternion)b.quaternion.copy(b.userData.homeQuaternion);b.rotation.set(0,0,0);b.userData.velocity.set(0,0,0)}for(let b of balls){b.visible=true;b.userData.active=true;if(b.userData.homePosition)b.position.copy(b.userData.homePosition);else b.position.set(ballTable.position.x,ballTable.position.y+.89,ballTable.position.z);if(b.userData.homeQuaternion)b.quaternion.copy(b.userData.homeQuaternion);b.userData.velocity.set(0,0,0)}updateScore();status('دور اللاعب 1','ضم الإبهام والسبابة قرب الكرة لالتقاطها، وافتحهما للرمي.');say('دور اللاعب الأول')}
 function nextTurn(){playCue('turn');if(held){held=null}turn=1-turn;updateScore();status('دور اللاعب '+(turn+1),'التقط كرة اللاعب الحالي بضم الإبهام والسبابة ثم افتحهما للرمي.');say('دور اللاعب '+(turn+1))}
 function resetAsk(){showResetConfirm();say('هل تريد إعادة الجولة؟ قل نعم للتأكيد أو لا للإلغاء')}
 function clearPlacedArena(){
@@ -234,7 +234,7 @@ function soundHit(){playCue('hit')}
 function processVoice(raw){
   let t=raw.toLowerCase().replace(/[ًٌٍَُِّْـ]/g,'').replace(/[إأآ]/g,'ا').trim();
   if(['الصوتيات','صوتيات','ما الصوتيات','ايه الصوتيات','ما هي الصوتيات','افتح الصوتيات','هات الصوتيات','اعرض الصوتيات','قائمة الصوت','قائمة الصوتيات','افتح قائمة الصوتيات','الأصوات','الاصوات'].some(phrase=>t.includes(phrase))){toggleAudioGuide(true);return;}
-  if(t.includes('اغلق الصوتيات')||t.includes('اقفل الصوتيات')||t.includes('اخفي الصوتيات')){toggleAudioGuide(false);return;}
+  if(t.includes('اغلق الصوتيات')||t.includes('اقفل الصوتيات')||t.includes('قفل الصوتيات')||t.includes('اخفي الصوتيات')||t.includes('اقفل لوحة الصوتيات')){toggleAudioGuide(false);return;}
   if(t.includes('رجوع')||t.includes('القائمة')||t==='عودة'||t==='ارجع'){
     goBack();return;
   }
@@ -406,14 +406,15 @@ function throwBallByTouch(clientX,clientY){
   if(throws[turn]===0)setTimeout(nextTurn,1200);
 }
 function physics(dt){
+  const ballRestY=(ballTable?ballTable.position.y:0)+.8625;
   for(const ball of balls){
     if(!ball.visible||ball===held)continue;
     const velocity=ball.userData.velocity;
     if(velocity.lengthSq()<.00001)continue;
     velocity.y-=9.8*dt;
     ball.position.addScaledVector(velocity,dt);
-    if(ball.position.y<.9){
-      ball.position.y=.9;velocity.y*=-.22;velocity.x*=.78;velocity.z*=.78;
+    if(ball.position.y<ballRestY){
+      ball.position.y=ballRestY;velocity.y*=-.22;velocity.x*=.78;velocity.z*=.78;
       if(velocity.length()<.24)velocity.set(0,0,0);
     }
     for(const bottle of bottles){
@@ -432,7 +433,20 @@ function physics(dt){
     }
   }
 }
-function render(t,frame){let dt=Math.min(.04,(t-(render.last||t))/1000);render.last=t;if(frame&&hitSource&&reticle){let hits=frame.getHitTestResults(hitSource);if(hits.length){let pose=hits[0].getPose(refSpace);reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix);if(ghost){ghost.position.setFromMatrixPosition(reticle.matrix);ghost.quaternion.setFromRotationMatrix(new THREE.Matrix4().extractRotation(reticle.matrix));}}else reticle.visible=false}updateHands(frame);physics(dt);renderer.render(scene,camera)}
+function render(t,frame){
+  let dt=Math.min(.04,(t-(render.last||t))/1000);render.last=t;
+  if(frame&&hitSource&&reticle){
+    try{
+      const hits=frame.getHitTestResults(hitSource);
+      const pose=hits.length?hits[0].getPose(refSpace):null;
+      if(pose){
+        reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix);
+        if(ghost){ghost.position.setFromMatrixPosition(reticle.matrix);ghost.quaternion.setFromRotationMatrix(new THREE.Matrix4().extractRotation(reticle.matrix));}
+      }else reticle.visible=false;
+    }catch(e){reticle.visible=false;}
+  }
+  updateHands(frame);physics(dt);renderer.render(scene,camera);
+}
 function init(){scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.01,30);renderer=new THREE.WebGLRenderer({canvas:$('scene'),alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;scene.add(new THREE.HemisphereLight(0xffffff,0x35443b,1.6));let light=new THREE.DirectionalLight(0xffffff,2);light.position.set(1,3,2);scene.add(light);reticle=new THREE.Mesh(new THREE.RingGeometry(.08,.105,32),new THREE.MeshBasicMaterial({color:0xe5c46b,side:THREE.DoubleSide}));reticle.rotation.x=-Math.PI/2;reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});renderer.setAnimationLoop(()=>renderer.render(scene,camera));}
 $('homeExit').onclick=goBack;$('start').onclick=()=>{if(stage===0){stage=1;makeGhost('bottle');startAR()}else if(stage===3)startRound();else if(stage===1||stage===2)toast('وجّه الكاميرا للمكان ثم قل ثبّت')};$('voice').onclick=()=>{$('voice').dataset.on==='1'?stopVoice():startVoice()};$('rules').onclick=()=>$('help').style.display='grid';$('closeHelp').onclick=()=>{$('help').style.display='none';if(stage===0){stage=1;makeGhost('bottle')}startAR()};$('scoreBtn').onclick=()=>toast(`النتيجة: اللاعب الأول ${scores[0]} — اللاعب الثاني ${scores[1]}`);init();
 $('scene').addEventListener('pointerup',event=>{if(stage===3&&!held)throwBallByTouch(event.clientX,event.clientY);});
