@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#050b09">
+<meta name="description" content="VIAR Target Arena — anchored AR target game with wall mounting, sound effects and difficulty modes">
+<title>VIAR — Target Arena</title>
+<style>
+:root{color-scheme:dark;--bg:#050b09;--line:rgba(89,255,176,.2);--green:#27f29a;--muted:#91aa9e;--white:#effff5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;min-height:100%;background:var(--bg);color:var(--white);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:none}
+body{min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto;background:radial-gradient(ellipse at 15% 6%,rgba(16,115,73,.24),transparent 34%),radial-gradient(ellipse at 88% 92%,rgba(5,90,71,.17),transparent 38%)}
+#app{width:min(100%,820px);min-height:100vh;min-height:100dvh;margin:0 auto;padding:clamp(16px,4vw,30px);padding-bottom:calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:12px}.brandmark{width:48px;height:48px;border:1px solid rgba(73,255,171,.32);border-radius:16px;background:linear-gradient(145deg,rgba(39,242,154,.18),rgba(6,20,15,.9));display:grid;place-items:center;font-size:24px}.brand h1{font-size:26px;letter-spacing:5px;margin:0;font-weight:950;line-height:1}.brand p{margin:5px 0 0;color:var(--muted);font-size:9px;letter-spacing:1.5px}.chip{display:flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(10,30,22,.55);font-size:10px;color:#c4ebd4}.dot{width:7px;height:7px;border-radius:50%;background:#74867c}.dot.ok{background:var(--green);box-shadow:0 0 12px var(--green)}
+.hero{border:1px solid var(--line);border-radius:26px;background:linear-gradient(145deg,rgba(15,34,26,.88),rgba(7,17,13,.94));padding:clamp(20px,5vw,36px);box-shadow:0 18px 60px rgba(0,0,0,.38)}.eyebrow{color:#76c99e;font-size:9px;letter-spacing:1.8px;font-weight:900}.hero h2{font-size:clamp(25px,6vw,38px);line-height:1.25;margin:14px 0 10px}.desc{color:#a4bdb0;font-size:12px;line-height:2;margin:0;max-width:650px}.preview{height:160px;display:grid;place-items:center;position:relative}.preview span{position:absolute;border:2px solid #39ef9a;border-radius:50%;box-shadow:0 0 24px #27f29a44}.preview span:nth-child(1){width:140px;height:140px}.preview span:nth-child(2){width:100px;height:100px;border-color:#c4ffe0}.preview span:nth-child(3){width:58px;height:58px}.preview span:nth-child(4){width:14px;height:14px;background:#39ef9a}
+.panel{border:1px solid var(--line);border-radius:21px;background:linear-gradient(145deg,rgba(15,34,26,.76),rgba(7,17,13,.86));padding:17px}.status{border:1px solid rgba(88,255,177,.13);background:rgba(2,14,10,.42);border-radius:14px;padding:12px}.status strong{font-size:12px}.status p{color:#91ab9e;font-size:10px;line-height:1.9;margin:7px 0 0}.progress{height:4px;border-radius:20px;background:#ffffff13;overflow:hidden;margin-top:10px}.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#11b970,#b5ffda);transition:width .2s}.btn{width:100%;min-height:50px;margin-top:13px;border-radius:15px;padding:13px 16px;font-size:13px;font-weight:950;background:linear-gradient(135deg,#29f39a,#13b970);color:#03140c}.btn:disabled{opacity:.55}.difficulty-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:10px 12px;border:1px solid rgba(88,255,177,.13);border-radius:12px;background:#ffffff06;color:#b9d8c6;font-size:11px}.difficulty-row select{min-width:125px;border:1px solid rgba(88,255,177,.3);border-radius:10px;background:#07150f;color:#eafff2;padding:9px 11px;font:inherit;outline:none}.help{color:#819c8d;font-size:10px;line-height:1.9;margin:11px 2px 0}
+.mic-permission-btn{width:100%;min-height:44px;margin-top:9px;border:1px solid rgba(68,242,157,.42);border-radius:13px;padding:10px 14px;background:linear-gradient(135deg,rgba(20,74,49,.92),rgba(8,35,24,.96));color:#dffff0;font-size:12px;font-weight:900;cursor:pointer}.mic-permission-btn:disabled{opacity:.65}.mic-hint{margin-top:8px;padding:10px 12px;border:1px solid rgba(88,255,177,.16);border-radius:12px;background:rgba(0,0,0,.18);color:#9fc7b2;font-size:10px;line-height:1.9;white-space:pre-line}.mic-hint.granted{border-color:rgba(39,242,154,.35);color:#b8ffda}.mic-hint.denied{border-color:rgba(255,174,86,.45);color:#ffd6a8}
+#micARPermission{display:none;position:fixed;z-index:35;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,420px);padding:12px;border:1px solid rgba(255,190,105,.58);border-radius:16px;background:rgba(5,19,13,.94);color:#f1fff6;box-shadow:0 8px 28px rgba(0,0,0,.4);gap:9px;align-items:center;justify-content:space-between;font-size:11px;line-height:1.7;backdrop-filter:blur(12px)}#micARPermission.show{display:flex}#micARPermission button{flex:none;border:0;border-radius:10px;padding:10px 12px;background:#29e992;color:#04180d;font-size:11px;font-weight:950}
+.commands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.command{border:1px solid rgba(88,255,177,.13);background:#ffffff06;border-radius:12px;padding:10px;font-size:10px;color:#b9d8c6;line-height:1.7}.command b{display:block;color:#e8fff1;font-size:11px;margin-bottom:3px}.footer{text-align:center;color:#688576;font-size:9px;line-height:1.8;padding:0 8px 10px}
+#arCanvas{position:fixed;inset:0;width:100%;height:100%;display:none;z-index:10;pointer-events:auto;touch-action:none}body.ar-active{overflow:hidden!important;background:transparent;touch-action:none}body.ar-active #app{display:none!important}body.ar-active #arCanvas{display:block}#screenReticle{display:none;position:fixed;z-index:24;left:50%;top:50%;width:42px;height:42px;transform:translate(-50%,-50%);pointer-events:none;border:1.5px solid rgba(238,255,246,.94);border-radius:50%;box-shadow:0 0 0 2px rgba(8,20,14,.55),0 0 16px rgba(39,242,154,.28)}#screenReticle:before,#screenReticle:after{content:"";position:absolute;background:rgba(236,255,244,.95);left:50%;top:50%;transform:translate(-50%,-50%)}#screenReticle:before{width:58px;height:1px}#screenReticle:after{width:1px;height:58px}#screenReticle i{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:#27f29a;border:1px solid white;transform:translate(-50%,-50%)}#screenReticle b{position:absolute;inset:7px;border:1px solid rgba(39,242,154,.72);border-radius:50%}body.ar-active.dom-overlay-active #screenReticle{display:block}
+@media(min-width:700px){#app{padding-top:28px}.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;align-items:start}.hero{grid-row:span 2}}
+#arNotice{display:none;position:fixed;z-index:30;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:min(92vw,420px);padding:10px 15px;border:1px solid rgba(112,255,184,.55);border-radius:14px;background:rgba(3,18,12,.88);color:#eafff2;font-size:12px;font-weight:800;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.35);pointer-events:none;backdrop-filter:blur(12px)}body.ar-active #arNotice{display:block}
+#homeExit{position:fixed;z-index:1000;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));border:1px solid rgba(89,255,176,.55);border-radius:14px;padding:11px 15px;background:rgba(4,22,15,.94);color:#eafff2;font:900 12px system-ui;box-shadow:0 8px 26px #0008;backdrop-filter:blur(12px);cursor:pointer;touch-action:manipulation}
+#homeExit:active{transform:scale(.97)}
+</style>
+</head>
+<body>
+<button id="homeExit" type="button">⌂ القائمة</button>
+<div id="app">
+<header class="topbar"><div class="brand"><div class="brandmark">◎</div><div><h1>VIAR</h1><p>REAL WORLD TARGET ARENA</p></div></div><div class="chip"><span id="readyDot" class="dot"></span><span id="readyText">فحص الجهاز</span></div></header>
+<section class="hero"><div class="eyebrow">VIAR 6.22 · MICROPHONE PERMISSION</div><div class="preview" aria-hidden="true"><span></span><span></span><span></span><span></span></div><h2>هدف أكبر وثابت في مكانه الحقيقي</h2><p class="desc">اسمح بالميكروفون أولاً من الزر أدناه، ثم اضغط بدء اللعب. بعد فتح الكاميرا قل «ابدأ»، ثم وجّه الكاميرا إلى أرضية واضحة. سيظهر ظل رمادي أوضح ومتناسق مع حجم الهدف؛ حرّكه بتوجيه الكاميرا وقل «ثبّت». يظل الهدف بمقياس حقيقي ثابت ولا يتغير حجمه حسب قربك.</p></section>
+<div class="grid"><section class="panel"><div class="status"><strong id="mainStatus">فحص دعم الواقع المعزز</strong><p id="detailStatus">يعمل بمحرك WebGL المدمج. يحتاج Chrome على Android ورابط HTTPS وخدمات Google للواقع المعزز. اضغط بدء اللعب للسماح بالكاميرا.</p><div class="progress"><span id="loadProgress"></span></div></div><button id="launchBtn" class="btn" disabled>جاري تهيئة اللعبة…</button><button id="micPermissionBtn" class="mic-permission-btn" type="button">🎤 اسمح بالميكروفون</button><div id="micPermissionHint" class="mic-hint" role="status" aria-live="polite">اضغط «اسمح بالميكروفون» ثم اختر سماح في رسالة Chrome حتى تعمل الأوامر الصوتية.</div><label class="difficulty-row"><span>مستوى الصعوبة</span><select id="difficultySelect"><option value="easy">سهل</option><option value="medium" selected>متوسط</option><option value="hard">صعب</option></select></label><p class="help">اسمح بالميكروفون من الزر الأخضر قبل اللعب. إذا رفضت Chrome الإذن، افتح إعدادات الموقع ← الميكروفون ← سماح، ثم اضغط إعادة الطلب. الكاميرا تُطلب عند بدء جلسة AR.</p></section>
+<section class="panel"><div class="commands"><div class="command"><b>«ابدأ»</b>انتظر 3 ثوانٍ ثم يظهر ظل الهدف.</div><div class="command"><b>«ثبّت»</b>ثبّت الهدف عند الظل الرمادي. المسند للصعب فقط.</div><div class="command"><b>«زود أحمد»</b>أضف لاعباً باسم أحمد.</div><div class="command"><b>«اضغط»</b>افتح قائمة الصوتيات بجانب الهدف.</div><div class="command"><b>«اضرب»</b>في السهل والمتوسط صوّب بالمؤشر ثم قل اضرب.</div><div class="command"><b>«شد / ارمي»</b>في الصعب: المس الكرة الظاهرة بإصبعك واسحبها للخلف ثم ارفع إصبعك للرمي. أو قل شد ثم ارمي.</div><div class="command"><b>«سهل / متوسط / صعب»</b>غيّر مستوى التحدي بالصوت.</div><div class="command"><b>«التالي»</b>انتقل إلى دور اللاعب التالي.</div><div class="command"><b>«مكان جديد»</b>أعد وضع الهدف في مكان آخر.</div><div class="command"><b>«إعادة الجولة»</b>ثم قل «نعم» للتأكيد أو «لا» للإلغاء.</div><div class="command"><b>«القائمة»</b>ارجع إلى شاشة اختيار اللعبتين.</div><div class="command"><b>«إنهاء اللعبة»</b>اخرج من جلسة الواقع المعزز.</div><div class="command"><b>«كتم الصوت / تشغيل الصوت»</b>تحكم في مؤثرات اللعبة.</div></div><p class="help">مؤثرات أركيد جديدة: نبضة إطلاق، رنين إصابة، صوت خطأ، تثبيت، تبديل دور وفوز. وجّه المؤشر للهدف وقل «اضغط» لفتح الصوتيات، أو قل «اضرب». اختر سهل أو متوسط أو صعب. يدعم وضع العلامة على الأرض أو الحائط. أول لاعب يصل إلى 10 نقاط يفوز. في السهل والمتوسط استخدم المؤشر فقط ولا تحتاج تثبيت المسند أو الكرة. في الصعب فقط ثبّت المسند؛ المس الكرة الظاهرة على الشاشة بإصبع السبابة واسحب للخلف ثم ارفع إصبعك لإطلاقها. ويمكنك قول شد ثم ارمي. في السهل والمتوسط وجّه المؤشر إلى المكان المطلوب وقل اضرب؛ تظهر الكرة من منظورك وتصل إلى نقطة التصويب. التعرف المباشر على شكل السبابة بالكاميرا غير مفعّل في هذه النسخة. لإعادة الجولة قل «إعادة الجولة»، ثم «نعم» أو «لا».</p></section></div>
+<div class="footer">VIAR 6.22 · MICROPHONE PERMISSION</div>
+</div>
+<canvas id="arCanvas"></canvas><div id="screenReticle" aria-hidden="true"><i></i><b></b></div><div id="arNotice" role="status" aria-live="polite"></div><div id="micARPermission" aria-live="polite"><span id="micARPermissionText">الأوامر الصوتية تحتاج إذن الميكروفون.</span><button id="micARPermissionBtn" type="button">اسمح بالميكروفون</button></div>
+<script>
+'use strict';
+(()=>{
+const $=id=>document.getElementById(id);
+const state={micGranted:false,micPermission:'prompt',micPermissionBusy:false,session:null,refSpace:null,viewerSpace:null,hitSource:null,anchor:null,rootMatrix:null,boardMatrix:null,boardYaw:0,surfaceType:'floor',lastHitType:'floor',placing:false,confirmPlace:false,placed:false,lastHit:null,lastHitAt:0,markerCandidate:null,markerCandidateCount:0,launcherPlacing:false,confirmLauncher:false,launcherPlaced:false,launcherMatrix:null,launcherAnchor:null,launcherLastHit:null,launcherLastHitAt:0,launcherCandidate:null,launcherCandidateCount:0,launcherYaw:0,pointerDrag:null,ballScreen:null,voicePull:0,ballFlight:null,ballPull:0,aimPreview:null,lastBallResult:null,countdown:null,players:[{name:'لاعب 1',score:0}],turn:0,gameOver:false,winner:'',recognizer:null,recognitionRestart:0,manualStop:false,lastVoice:0,lastVoiceAction:'',lastVoiceActionAt:0,interimCommand:'',interimTimer:0,pendingRoundReset:false,pendingRoundResetTimer:0,currentRay:null,filteredRay:null,lastAimFilterAt:0,aimHit:null,aimTarget:false,aimLastHitAt:0,aimAudioItem:null,audioCandidate:null,audioCandidateCount:0,soundPanel:false,soundMuted:false,soundDirty:true,difficulty:'medium',scoreDirty:true,rulesDirty:true,settingsDirty:true,settingsHit:null,aimCandidate:false,aimCandidateCount:0,settingsCandidate:null,settingsCandidateCount:0,anchorPoseReady:false,pulse:null,sessionStarting:false,latestFrame:null,lastDrawTime:0,renderInterval:0,lastRenderCost:0,coolStreak:0,domOverlayActive:false};
+let gl=null,canvas=$('arCanvas'),program=null,loc={},meshes={},scoreCanvas=null,scoreTexture=null,rulesCanvas=null,rulesTexture=null,settingsCanvas=null,settingsTexture=null,soundCanvas=null,soundTexture=null,audioContext=null,audioMaster=null,audioCompressor=null,noiseBuffer=null;const dynamicLineData=new Float32Array(10);
+function status(title,detail,ok=false){$('mainStatus').textContent=title;$('detailStatus').textContent=detail;$('readyDot').className='dot'+(ok?' ok':'');}
+function micPermissionDetail(kind,message=''){
+ const hint=$('micPermissionHint'),btn=$('micPermissionBtn'),arBox=$('micARPermission'),arText=$('micARPermissionText');
+ if(!hint||!btn)return;
+ hint.className='mic-hint'+(kind==='granted'?' granted':kind==='denied'?' denied':'');
+ if(kind==='granted'){
+  btn.textContent='🎤 الميكروفون مسموح ✓';hint.textContent=message||'تم السماح بالميكروفون. الآن شغّل اللعبة وستعمل الأوامر الصوتية.';btn.disabled=false;
+  if(arBox)arBox.classList.remove('show');
+ }else if(kind==='denied'){
+  btn.textContent='🔄 إعادة طلب السماح';hint.textContent=message||'الميكروفون محظور. افتح إعدادات الموقع من رمز القفل/الإعدادات بجوار عنوان Chrome، ثم الأذونات ← الميكروفون ← سماح. ارجع للتطبيق واضغط إعادة طلب السماح.';btn.disabled=false;
+  if(arBox){arText.textContent='الميكروفون غير مسموح. غيّر إذن الموقع إلى «سماح»، ثم اضغط إعادة الطلب.';arBox.classList.toggle('show',!!state.session);}
+ }else if(kind==='unsupported'){
+  btn.textContent='🎤 الميكروفون غير مدعوم';hint.textContent=message||'هذا المتصفح لا يتيح طلب إذن الميكروفون. استخدم Chrome وافتح التطبيق عبر HTTPS.';btn.disabled=true;
+  if(arBox)arBox.classList.remove('show');
+ }else{
+  btn.textContent=state.micPermission==='denied'?'🔄 إعادة طلب السماح':'🎤 اسمح بالميكروفون';hint.textContent=message||'اضغط الزر واختر «سماح» في نافذة Chrome لتشغيل الأوامر الصوتية.';btn.disabled=false;
+  if(arBox){arText.textContent='الأوامر الصوتية تحتاج إذن الميكروفون. اضغط للسماح.';arBox.classList.toggle('show',!!state.session);}
+ }
+}
+async function refreshMicPermission(){
+ try{
+  if(!navigator.permissions||!navigator.permissions.query)return;
+  const p=await navigator.permissions.query({name:'microphone'});
+  state.micPermission=p.state;state.micGranted=p.state==='granted';
+  micPermissionDetail(p.state==='granted'?'granted':p.state==='denied'?'denied':'prompt');
+  p.onchange=()=>{state.micPermission=p.state;state.micGranted=p.state==='granted';micPermissionDetail(p.state==='granted'?'granted':p.state==='denied'?'denied':'prompt');};
+ }catch(e){/* Some browsers do not expose microphone permission queries. The explicit button remains available. */}
+}
+async function requestMicrophonePermission(){
+ if(state.micPermissionBusy)return;
+ if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){
+  state.micPermission='unsupported';state.micGranted=false;micPermissionDetail('unsupported','المتصفح لا يتيح الوصول إلى الميكروفون. افتح VIAR من Chrome على Android عبر رابط HTTPS.');return;
+ }
+ state.micPermissionBusy=true;const b=$('micPermissionBtn'),ab=$('micARPermissionBtn');if(b){b.disabled=true;b.textContent='جارٍ طلب إذن الميكروفون…';}if(ab){ab.disabled=true;ab.textContent='جارٍ الطلب…';}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  stream.getTracks().forEach(track=>track.stop());
+  state.micGranted=true;state.micPermission='granted';micPermissionDetail('granted','تم السماح بالميكروفون بنجاح. يمكنك الآن استخدام «ابدأ» و«اضرب» وباقي الأوامر الصوتية.');
+  if(state.session){state.manualStop=false;startVoiceCycle();showARNotice('الميكروفون يعمل — قل أمرك الآن',1800);}
+ }catch(e){
+  const denied=['NotAllowedError','PermissionDeniedError','SecurityError'].includes(e&&e.name);
+  state.micGranted=false;state.micPermission=denied?'denied':'error';
+  const msg=denied?'Chrome رفض إذن الميكروفون. افتح إعدادات الموقع من أيقونة بجوار عنوان الصفحة ← الأذونات ← الميكروفون ← سماح. بعد ذلك ارجع واضغط «إعادة طلب السماح». إذا لم تظهر النافذة مرة أخرى، يجب تغيير الإذن من إعدادات الموقع أولاً.':(e&&e.name==='NotFoundError'?'لم يتم العثور على ميكروفون في الجهاز.':'تعذر تشغيل الميكروفون. تأكد أن تطبيقاً آخر لا يستخدمه، ثم حاول مرة أخرى.');
+  micPermissionDetail('denied',msg);if(state.session)showARNotice('الميكروفون يحتاج سماحاً من إعدادات الموقع',3600);
+ }finally{
+  state.micPermissionBusy=false;if(b)b.disabled=false;if(ab)ab.disabled=false;
+ }
+}
+
+let noticeTimer=0;function showARNotice(text,ms=1800){const n=$('arNotice');if(!n)return;n.textContent=text;n.style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.style.display='none';},ms);}
+function setProgress(v){$('loadProgress').style.width=Math.max(0,Math.min(100,v))+'%';}
+function normalize(s){return String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[.,!?،؛]/g,' ').replace(/\s+/g,' ').trim();}
+const TARGET_WORLD_SCALE=1.42,LAUNCHER_WORLD_SCALE=0.96,BALL_VISUAL_SCALE=1.18;
+const DIFFICULTY={easy:{label:'سهل',radius:.215*TARGET_WORLD_SCALE,marks:[.042,.082,.132,.18].map(v=>v*TARGET_WORLD_SCALE)},medium:{label:'متوسط',radius:.192*TARGET_WORLD_SCALE,marks:[.026,.054,.096,.15].map(v=>v*TARGET_WORLD_SCALE)},hard:{label:'صعب',radius:.165*TARGET_WORLD_SCALE,marks:[.016,.034,.060,.095].map(v=>v*TARGET_WORLD_SCALE)}};
+const SOUND_ITEMS=[{name:'نبضة الإطلاق',type:'shot'},{name:'إصابة الهدف',type:'hit'},{name:'محاولة غير مصيبة',type:'miss'},{name:'تثبيت الهدف',type:'place'},{name:'تبديل الدور',type:'turn'},{name:'العد التنازلي',type:'countdown'},{name:'فوز الجولة',type:'win'},{name:'كتم / تشغيل الصوت',type:'mute'}];
+function clearLauncherPlacement(){
+ if(state.launcherAnchor){try{state.launcherAnchor.delete?.();}catch(e){}}
+ state.launcherAnchor=null;state.launcherMatrix=null;state.launcherPlaced=false;state.launcherPlacing=false;
+ state.launcherLastHit=null;state.launcherLastHitAt=0;state.launcherCandidate=null;state.launcherCandidateCount=0;
+ state.confirmLauncher=false;state.pointerDrag=null;state.ballPull=0;state.voicePull=0;state.ballFlight=null;state.aimPreview=null;state.lastBallResult=null;
+}
+function setDifficulty(level){
+ if(!DIFFICULTY[level])return;
+ const previous=state.difficulty;state.difficulty=level;
+ const sel=$('difficultySelect');if(sel)sel.value=level;
+ if(level!=='hard'){
+  const hadLauncher=state.launcherPlaced||state.launcherPlacing||!!state.launcherAnchor;
+  clearLauncherPlacement();
+  if(hadLauncher)showARNotice('تمت إزالة المسند والكرة — هذا المستوى يستخدم المؤشر فقط',1900);
+ }else if(state.placed&&!state.launcherPlaced&&!state.launcherPlacing){
+  state.launcherPlacing=true;state.launcherLastHit=null;state.launcherLastHitAt=0;state.confirmLauncher=false;
+  showARNotice('المستوى الصعب: حرّك ظل المسند وقل ثبت المسند',2200);
+ }
+ scoreUpdate('مستوى الصعوبة: '+DIFFICULTY[level].label);drawRules();drawSettings(-1);
+ if(previous!==level)playSfx('menu');
+}
+function ensureAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!audioContext){audioContext=new C({latencyHint:'interactive'});audioMaster=audioContext.createGain();audioMaster.gain.value=.62;audioCompressor=audioContext.createDynamicsCompressor();audioCompressor.threshold.value=-18;audioCompressor.knee.value=18;audioCompressor.ratio.value=3;audioCompressor.attack.value=.004;audioCompressor.release.value=.16;audioMaster.connect(audioCompressor);audioCompressor.connect(audioContext.destination);}if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});return audioContext;}catch(e){console.debug('Audio unavailable',e);return null;}}
+function tone(freq,duration,offset=0,endFreq=null,wave='sine',volume=.075,filterType='lowpass',cutoff=5200){const ctx=ensureAudio();if(!ctx||state.soundMuted||!audioMaster)return;try{const now=ctx.currentTime+offset,o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();o.type=wave;o.frequency.setValueAtTime(Math.max(35,freq),now);if(endFreq)o.frequency.exponentialRampToValueAtTime(Math.max(35,endFreq),now+duration*.82);f.type=filterType;f.frequency.setValueAtTime(cutoff,now);f.Q.value=.7;g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),now+Math.min(.025,duration*.22));g.gain.exponentialRampToValueAtTime(.0001,now+duration);o.connect(f);f.connect(g);g.connect(audioMaster);o.start(now);o.stop(now+duration+.025);}catch(e){console.debug('tone skipped',e);}}
+function noiseBurst(duration=.09,filterType='bandpass',startFreq=1500,endFreq=700,volume=.05,offset=0){const ctx=ensureAudio();if(!ctx||state.soundMuted||!audioMaster)return;try{if(!noiseBuffer){const len=Math.max(256,Math.floor(ctx.sampleRate*.28));noiseBuffer=ctx.createBuffer(1,len,ctx.sampleRate);const data=noiseBuffer.getChannelData(0);for(let i=0;i<len;i++)data[i]=(Math.random()*2-1)*.72;}const now=ctx.currentTime+offset,src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();src.buffer=noiseBuffer;f.type=filterType;f.frequency.setValueAtTime(startFreq,now);f.frequency.exponentialRampToValueAtTime(Math.max(80,endFreq),now+duration);f.Q.value=filterType==='bandpass'?1.15:.7;g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(volume,now+.008);g.gain.exponentialRampToValueAtTime(.0001,now+duration);src.connect(f);f.connect(g);g.connect(audioMaster);src.start(now);src.stop(now+duration+.015);}catch(e){console.debug('noise skipped',e);}}
+function playSfx(type){if(state.soundMuted)return;switch(type){
+ case'shot':noiseBurst(.13,'bandpass',1800,480,.085);tone(205,.19,0,62,'sawtooth',.052,'lowpass',900);tone(690,.105,.012,245,'triangle',.032,'highpass',1600);break;
+ case'hit':noiseBurst(.075,'highpass',3200,1100,.07);tone(523,.22,0,784,'sine',.052);tone(659,.25,.045,988,'sine',.05);tone(1047,.34,.095,1318,'triangle',.035,'lowpass',4200);break;
+ case'miss':tone(294,.25,0,164,'triangle',.052,'lowpass',900);tone(196,.18,.08,130,'sine',.028,'lowpass',480);break;
+ case'place':tone(196,.25,0,245,'sine',.052,'lowpass',650);tone(392,.22,.08,587,'triangle',.044);tone(784,.23,.16,1047,'sine',.032,'highpass',2600);noiseBurst(.055,'highpass',1700,800,.025,.07);break;
+ case'turn':tone(440,.095,0,554,'sine',.036);tone(659,.13,.075,784,'sine',.035);break;
+ case'countdown':tone(880,.075,0,660,'triangle',.045,'highpass',2600);noiseBurst(.035,'highpass',2400,1500,.018);break;
+ case'ready':tone(523,.16,0,523,'sine',.042);tone(659,.16,.09,659,'sine',.045);tone(784,.25,.18,1047,'sine',.052);break;
+ case'win':tone(523,.22,0,659,'sine',.055);tone(659,.24,.15,784,'sine',.058);tone(784,.28,.30,1047,'triangle',.06);tone(1047,.42,.48,1568,'sine',.055);noiseBurst(.13,'highpass',3600,1900,.028,.34);break;
+ case'menu':tone(610,.065,0,820,'sine',.027,'highpass',1800);tone(920,.085,.045,1120,'sine',.022,'highpass',2600);break;
+ case'lock':tone(880,.10,0,1175,'sine',.032,'highpass',2800);tone(1320,.12,.065,1568,'sine',.026,'highpass',3600);break;
+ case'confirm':tone(523,.14,0,659,'sine',.045);tone(784,.20,.09,1047,'sine',.05);break;
+ case'cancel':tone(440,.12,0,330,'triangle',.035);tone(294,.16,.075,196,'triangle',.03);break;
+ }}
+function drawSoundMenu(active=-1){if(!soundCanvas)return;const c=soundCanvas,ctx=c.getContext('2d');ctx.clearRect(0,0,512,840);const g=ctx.createLinearGradient(0,0,512,840);g.addColorStop(0,'#153d2c');g.addColorStop(1,'#020a07');ctx.fillStyle=g;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(12,12,488,816,30);else ctx.rect(12,12,488,816);ctx.fill();ctx.strokeStyle='#48f2a2';ctx.lineWidth=7;ctx.stroke();ctx.direction='rtl';ctx.textAlign='center';ctx.fillStyle='#dcffeb';ctx.font='900 34px system-ui';ctx.fillText('VIAR · الصوتيات',256,66);ctx.fillStyle='#9cefc0';ctx.font='19px system-ui';ctx.fillText('وجّه المؤشر ثم قل اضغط أو المس',256,100);SOUND_ITEMS.forEach((item,i)=>{const y=122+i*82;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(38,y,436,62,15);else ctx.rect(38,y,436,62);ctx.fillStyle=i===active?'#2df29a55':'#ffffff12';ctx.fill();ctx.strokeStyle=i===active?'#8fffc3':'#ffffff26';ctx.lineWidth=i===active?3:1;ctx.stroke();ctx.fillStyle='#eafff2';ctx.font='bold 23px system-ui';ctx.fillText(item.name,256,y+40);});ctx.fillStyle='#a7cbb6';ctx.font='18px system-ui';ctx.fillText(state.soundMuted?'الصوت مكتوم':'الصوت يعمل · مؤثرات VIAR',256,812);state.soundDirty=true;}
+function uploadSoundMenu(){if(!state.soundDirty||!soundCanvas||!soundTexture)return;gl.bindTexture(gl.TEXTURE_2D,soundTexture);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,soundCanvas);state.soundDirty=false;}
+function toggleSoundPanel(force){state.soundPanel=typeof force==='boolean'?force:!state.soundPanel;state.soundDirty=true;drawSoundMenu(-1);playSfx('menu');showARNotice(state.soundPanel?'قائمة الصوتيات بجانب الهدف':'تم إغلاق الصوتيات',1200);}
+function activateSoundItem(index){if(index==null||index<0||index>=SOUND_ITEMS.length)return;const item=SOUND_ITEMS[index];if(item.type==='mute'){state.soundMuted=!state.soundMuted;state.soundDirty=true;state.settingsDirty=true;drawSettings(-1);drawSoundMenu(-1);if(!state.soundMuted)playSfx('confirm');showARNotice(state.soundMuted?'تم كتم الصوت':'تم تشغيل الصوت',1100);return;}playSfx(item.type);showARNotice(item.name,900);}
+function audioPanelModel(){const b=targetModel();return b?multiply(multiply(b,translate(-1.10,0,.035)),scale(.37,.61,1)):null;}
+function audioPanelIntersection(ray){const model=audioPanelModel();if(!model||!state.soundPanel)return null;const inv=invert(model);if(!inv)return null;const o=point(inv,ray.origin),d=point(inv,ray.direction,0);if(Math.abs(d[2])<1e-5)return null;const t=(.008-o[2])/d[2];if(t<=0)return null;const x=o[0]+d[0]*t,y=o[1]+d[1]*t;if(x<-.5||x>.5||y<-.5||y>.5)return null;return Math.max(0,Math.min(SOUND_ITEMS.length-1,Math.round((.31786-y)/.09762)));}
+function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s)||'Shader compile failed');return s;}
+function initGL(){
+ gl=canvas.getContext('webgl2',{alpha:true,antialias:false,depth:true,stencil:false,powerPreference:'low-power',preserveDrawingBuffer:false});
+ if(!gl)throw new Error('WebGL2 غير متاح على هذا المتصفح. حدّث Chrome أو فعّل تسريع الرسوميات.');
+ const vs=`#version 300 es\nin vec3 aPosition;\nin vec2 aUv;\nuniform mat4 uMvp;\nout vec2 vUv;\nvoid main(){gl_Position=uMvp*vec4(aPosition,1.0);vUv=aUv;}`;
+ const fs=`#version 300 es\nprecision mediump float;\nin vec2 vUv;\nuniform vec4 uColor;\nuniform sampler2D uTexture;\nuniform int uUseTexture;\nout vec4 outColor;\nvoid main(){vec4 c=uColor;if(uUseTexture==1){c*=texture(uTexture,vUv);}outColor=c;}`;
+ program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'Program link failed');
+ loc={pos:gl.getAttribLocation(program,'aPosition'),uv:gl.getAttribLocation(program,'aUv'),mvp:gl.getUniformLocation(program,'uMvp'),color:gl.getUniformLocation(program,'uColor'),texture:gl.getUniformLocation(program,'uTexture'),useTexture:gl.getUniformLocation(program,'uUseTexture')};
+ meshes.groundDisc=makeDisc(false,.001,.34,48);meshes.groundRing=makeRing(false,.004,.32,.35,48);meshes.groundOuter=makeRing(false,.003,.385,.405,56);meshes.groundInner=makeRing(false,.006,.255,.268,48);meshes.targetDisc=makeDisc(true,0);meshes.targetOuter=makeRing(true,.004,.205,.218);meshes.rings=[makeRing(true,.008,.177,.184),makeRing(true,.011,.132,.139),makeRing(true,.014,.087,.094),makeRing(true,.017,.043,.050)];meshes.center=makeDisc(true,.020,.022);meshes.aimHalo=makeRing(true,.000,.066,.072,48);meshes.aimOuter=makeRing(true,.001,.049,.056,48);meshes.aimRing=makeRing(true,.002,.031,.038,48);meshes.aimInner=makeRing(true,.003,.017,.022,40);meshes.aimCenter=makeDisc(true,.004,.009,24);meshes.scoreDisc=makeDisc(true,0,1,48);meshes.rulesQuad=makeQuad(1,1);meshes.settingsQuad=makeQuad(1,1);meshes.audioQuad=makeQuad(1,1);meshes.crossH=makeRect(.13,.004);meshes.crossV=makeRect(.004,.13);meshes.shotLine=makeDynamicLine();meshes.ball=makeSphere(1,12,8);meshes.landingDisc=makeDisc(false,.006,.115,36);meshes.landingRing=makeRing(false,.009,.105,.125,44);
+ scoreCanvas=document.createElement('canvas');scoreCanvas.width=512;scoreCanvas.height=512;scoreTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,scoreTexture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);drawScore('ابدأ اللعب');
+ rulesCanvas=document.createElement('canvas');rulesCanvas.width=384;rulesCanvas.height=320;rulesTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,rulesTexture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);drawRules();
+ settingsCanvas=document.createElement('canvas');settingsCanvas.width=320;settingsCanvas.height=384;settingsTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,settingsTexture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);drawSettings(-1);
+ soundCanvas=document.createElement('canvas');soundCanvas.width=512;soundCanvas.height=840;soundTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,soundTexture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);drawSoundMenu(-1);
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);gl.clearDepth(1);
+}
+function meshFrom(vertices,mode=gl.TRIANGLES){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);return {buffer:b,count:vertices.length/5,mode};}
+function makeDisc(xy=true,y=0,r=.22,n=48){const v=[];for(let i=0;i<n;i++){const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;const p=xy?[[0,0,y],[Math.cos(a)*r,Math.sin(a)*r,y],[Math.cos(b)*r,Math.sin(b)*r,y]]:[[0,y,0],[Math.cos(a)*r,y,Math.sin(a)*r],[Math.cos(b)*r,y,Math.sin(b)*r]];for(const q of p)v.push(q[0],q[1],q[2],.5+q[0]/(2*r),.5+(xy?q[1]:q[2])/(2*r));}return meshFrom(v);}
+function makeSphere(radius=1,segments=12,rings=8){const v=[];for(let y=0;y<rings;y++){const v0=y/rings,v1=(y+1)/rings,phi0=v0*Math.PI,phi1=v1*Math.PI;for(let x=0;x<segments;x++){const u0=x/segments,u1=(x+1)/segments,t0=u0*Math.PI*2,t1=u1*Math.PI*2;const p=(phi,t)=>[radius*Math.sin(phi)*Math.cos(t),radius*Math.cos(phi),radius*Math.sin(phi)*Math.sin(t)];const a=p(phi0,t0),b=p(phi1,t0),c=p(phi1,t1),d=p(phi0,t1);for(const q of [a,b,d,b,c,d])v.push(q[0],q[1],q[2],.5+q[0]/(2*radius),.5+q[2]/(2*radius));}}return meshFrom(v);}
+function makeRing(xy=true,y=0,inner=.2,outer=.22,n=64){const v=[];for(let i=0;i<n;i++){const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;const point=(r,t)=>xy?[Math.cos(t)*r,Math.sin(t)*r,y]:[Math.cos(t)*r,y,Math.sin(t)*r];const p=[point(inner,a),point(outer,a),point(outer,b),point(inner,a),point(outer,b),point(inner,b)];for(const q of p)v.push(q[0],q[1],q[2],.5+q[0]/(2*outer),.5+(xy?q[1]:q[2])/(2*outer));}return meshFrom(v);}
+function makeRect(w,h){const p=[[-w/2,-h/2,0],[w/2,-h/2,0],[w/2,h/2,0],[-w/2,-h/2,0]];const v=[p[0],p[1],p[2],p[0],p[2],p[3]];const out=[];for(const q of v)out.push(q[0],q[1],q[2],0,0);return meshFrom(out);}
+function makeQuad(w=1,h=1){const p=[[-w/2,-h/2,0,0,0],[w/2,-h/2,0,1,0],[w/2,h/2,0,1,1],[-w/2,h/2,0,0,1]];const v=[p[0],p[1],p[2],p[0],p[2],p[3]],out=[];for(const q of v)out.push(...q);return meshFrom(out); }
+function makeDynamicLine(){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,dynamicLineData.byteLength,gl.DYNAMIC_DRAW);return {buffer:b,count:2,mode:gl.LINES,dynamic:true};}
+const ID=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+function multiply(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
+function translate(x,y,z){const m=ID();m[12]=x;m[13]=y;m[14]=z;return m;}
+function rotateY(a){const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]);}
+function rotateX(a){const c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]);}
+function scale(x,y,z){const m=ID();m[0]=x;m[5]=y;m[10]=z;return m;}
+function invert(a){const out=new Float32Array(16);const a00=a[0],a01=a[1],a02=a[2],a03=a[3],a10=a[4],a11=a[5],a12=a[6],a13=a[7],a20=a[8],a21=a[9],a22=a[10],a23=a[11],a30=a[12],a31=a[13],a32=a[14],a33=a[15];const b00=a00*a11-a01*a10,b01=a00*a12-a02*a10,b02=a00*a13-a03*a10,b03=a01*a12-a02*a11,b04=a01*a13-a03*a11,b05=a02*a13-a03*a12,b06=a20*a31-a21*a30,b07=a20*a32-a22*a30,b08=a20*a33-a23*a30,b09=a21*a32-a22*a31,b10=a21*a33-a23*a31,b11=a22*a33-a23*a32;let det=b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06;if(!det)return null;det=1/det;out[0]=(a11*b11-a12*b10+a13*b09)*det;out[1]=(a02*b10-a01*b11-a03*b09)*det;out[2]=(a31*b05-a32*b04+a33*b03)*det;out[3]=(a22*b04-a21*b05-a23*b03)*det;out[4]=(a12*b08-a10*b11-a13*b07)*det;out[5]=(a00*b11-a02*b08+a03*b07)*det;out[6]=(a32*b02-a30*b05-a33*b01)*det;out[7]=(a20*b05-a22*b02+a23*b01)*det;out[8]=(a10*b10-a11*b08+a13*b06)*det;out[9]=(a01*b08-a00*b10-a03*b06)*det;out[10]=(a30*b04-a31*b02+a33*b00)*det;out[11]=(a21*b02-a20*b04-a23*b00)*det;out[12]=(a11*b07-a10*b09-a12*b06)*det;out[13]=(a00*b09-a01*b07+a02*b06)*det;out[14]=(a31*b01-a30*b03-a32*b00)*det;out[15]=(a20*b03-a21*b01+a22*b00)*det;return out;}
+function point(m,p,w=1){const x=p[0],y=p[1],z=p[2];return [m[0]*x+m[4]*y+m[8]*z+m[12]*w,m[1]*x+m[5]*y+m[9]*z+m[13]*w,m[2]*x+m[6]*y+m[10]*z+m[14]*w];}
+function drawMesh(mesh,model,view,proj,color,texture=null){if(!mesh)return;const mvp=multiply(proj,multiply(view,model));gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);gl.enableVertexAttribArray(loc.pos);gl.vertexAttribPointer(loc.pos,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(loc.uv);gl.vertexAttribPointer(loc.uv,2,gl.FLOAT,false,20,12);gl.uniformMatrix4fv(loc.mvp,false,mvp);gl.uniform4fv(loc.color,color);gl.uniform1i(loc.useTexture,texture?1:0);if(texture){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(loc.texture,0);}gl.drawArrays(mesh.mode,0,mesh.count);}
+function drawScore(last=''){
+ if(!scoreCanvas)return;const c=scoreCanvas,ctx=c.getContext('2d');ctx.clearRect(0,0,512,512);const g=ctx.createRadialGradient(190,150,20,256,256,260);g.addColorStop(0,'#174d35');g.addColorStop(1,'#020907');ctx.fillStyle=g;ctx.beginPath();ctx.arc(256,256,248,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#43f2a1';ctx.lineWidth=10;ctx.stroke();ctx.direction='rtl';ctx.textAlign='center';ctx.fillStyle='#d8ffea';ctx.font='900 42px system-ui';ctx.fillText('لوحة النقاط',256,82);ctx.fillStyle='#8effc4';ctx.font='bold 24px system-ui';ctx.fillText('المطلوب: 10 نقاط للفوز',256,124);const list=state.players.slice(0,6),gap=list.length>4?43:49,start=188;list.forEach((p,i)=>{const y=start+i*gap;if(i===state.turn&&!state.gameOver){ctx.fillStyle='#ffffff25';ctx.beginPath();if(typeof ctx.roundRect==='function')ctx.roundRect(72,y-30,368,40,16);else ctx.rect(72,y-30,368,40);ctx.fill();}ctx.fillStyle='#e5fff0';ctx.font='bold 27px system-ui';ctx.fillText((i===state.turn&&!state.gameOver?'◀ ':'')+p.name+'  '+p.score,256,y);});ctx.fillStyle=state.gameOver?'#ffe58c':'#7fffb8';ctx.font='bold 22px system-ui';ctx.fillText(state.gameOver?state.winner+' فاز!':(last||'دور '+(state.players[state.turn]?.name||'')),256,470);state.scoreDirty=true;}
+function drawRules(){
+ if(!rulesCanvas)return;const c=rulesCanvas,ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+ const g=ctx.createLinearGradient(0,0,c.width,c.height);g.addColorStop(0,'#123c2a');g.addColorStop(1,'#020907');ctx.fillStyle=g;
+ ctx.beginPath();if(ctx.roundRect)ctx.roundRect(7,7,c.width-14,c.height-14,22);else ctx.rect(7,7,c.width-14,c.height-14);ctx.fill();ctx.strokeStyle='#43f2a1';ctx.lineWidth=5;ctx.stroke();
+ ctx.direction='rtl';ctx.textAlign='center';ctx.fillStyle='#e2ffed';ctx.font='900 27px system-ui';ctx.fillText('قوانين اللعب',c.width/2,43);
+ ctx.fillStyle='#a8f7c9';ctx.font='bold 17px system-ui';ctx.fillText('الصعوبة: '+(DIFFICULTY[state.difficulty]?.label||'متوسط'),c.width/2,69);
+ const modeLine=state.difficulty==='hard'?'الصعب: المس الكرة على الشاشة واسحبها للخلف ثم ارفع إصبعك':state.difficulty==='easy'?'السهل: المؤشر فقط · بلا مسند أو كرة':'المتوسط: المؤشر فقط · بلا مسند أو كرة';
+ const rows=[
+  modeLine,
+  'وجّه المؤشر إلى الهدف ثم قل: اضرب',
+  '«ابدأ» للتجهيز · «ثبّت» لوضع الهدف',
+  '«زود + الاسم» لإضافة لاعب · «التالي» للدور',
+  '«اضغط» للصوتيات · «مكان جديد» للنقل',
+  '«إعادة الجولة» ثم «نعم» أو «لا» · أول 10 يفوز'
+ ];
+ rows.forEach((t,i)=>{const y=104+i*32;ctx.fillStyle=i===0?'#25e99422':i%2?'#ffffff0d':'#ffffff18';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(14,y-21,c.width-28,27,8);else ctx.rect(14,y-21,c.width-28,27);ctx.fill();ctx.fillStyle=i===0?'#9fffc5':'#e4fff0';ctx.font=i===0?'bold 14px system-ui':'bold 13px system-ui';ctx.fillText(t,c.width/2,y);});
+ state.rulesDirty=true;
+}
+function uploadRules(){if(!state.rulesDirty||!rulesCanvas||!rulesTexture)return;gl.bindTexture(gl.TEXTURE_2D,rulesTexture);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,rulesCanvas);state.rulesDirty=false;}
+function drawSettings(active=-1){
+ if(!settingsCanvas)return;const c=settingsCanvas,ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);const g=ctx.createLinearGradient(0,0,c.width,c.height);g.addColorStop(0,'#183e30');g.addColorStop(1,'#06100c');ctx.fillStyle=g;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(7,7,c.width-14,c.height-14,22);else ctx.rect(7,7,c.width-14,c.height-14);ctx.fill();ctx.strokeStyle='#62f5ae';ctx.lineWidth=5;ctx.stroke();ctx.direction='rtl';ctx.textAlign='center';ctx.fillStyle='#e5fff0';ctx.font='900 27px system-ui';ctx.fillText('الإعدادات',c.width/2,48);ctx.fillStyle='#a9edc7';ctx.font='bold 17px system-ui';ctx.fillText('وجّه المؤشر واختر',c.width/2,77);
+ const rows=[['سهل','easy'],['متوسط','medium'],['صعب','hard'],[state.soundMuted?'تشغيل الصوت':'كتم الصوت','sound']];rows.forEach((row,i)=>{const y=105+i*65;const selected=(row[1]===state.difficulty)||(row[1]==='sound'&&state.soundMuted);ctx.beginPath();if(ctx.roundRect)ctx.roundRect(23,y,c.width-46,53,12);else ctx.rect(23,y,c.width-46,53);ctx.fillStyle=i===active?'#31f39a66':selected?'#1c875b77':'#ffffff12';ctx.fill();ctx.strokeStyle=i===active?'#d8ffe8':selected?'#71f5b0':'#ffffff28';ctx.lineWidth=i===active?3:1;ctx.stroke();ctx.fillStyle='#effff5';ctx.font='bold 21px system-ui';ctx.fillText(row[0],c.width/2,y+34);});ctx.fillStyle='#91bea5';ctx.font='15px system-ui';ctx.fillText('VIAR · SETTINGS',c.width/2,375);state.settingsDirty=true;
+}
+function uploadSettings(){if(!state.settingsDirty||!settingsCanvas||!settingsTexture)return;gl.bindTexture(gl.TEXTURE_2D,settingsTexture);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,settingsCanvas);state.settingsDirty=false;}
+function settingsModel(){const b=targetModel();return b?multiply(multiply(b,translate(-1.45,0,.028)),scale(.335,.416,1)):null;}
+function settingsIntersection(ray){const model=settingsModel();if(!model)return null;const inv=invert(model);if(!inv)return null;const o=point(inv,ray.origin),d=point(inv,ray.direction,0);if(Math.abs(d[2])<1e-5)return null;const t=(.008-o[2])/d[2];if(t<=0)return null;const x=o[0]+d[0]*t,y=o[1]+d[1]*t;if(x<-.5||x>.5||y<-.5||y>.5)return null;const row=Math.round((.1576-y)/.1693);const rowCenter=.1576-row*.1693;return row>=0&&row<4&&Math.abs(y-rowCenter)<=.082?row:null;}
+function activateSettingsItem(index){if(index===0){setDifficulty('easy');}else if(index===1){setDifficulty('medium');}else if(index===2){setDifficulty('hard');}else if(index===3){state.soundMuted=!state.soundMuted;state.settingsDirty=true;drawSettings(-1);if(!state.soundMuted)playSfx('confirm');showARNotice(state.soundMuted?'تم كتم الصوت':'تم تشغيل الصوت',1100);}}
+
+function uploadScore(){if(!state.scoreDirty)return;gl.bindTexture(gl.TEXTURE_2D,scoreTexture);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,scoreCanvas);state.scoreDirty=false;}
+function scoreUpdate(text=''){drawScore(text);}
+function addPlayer(name){name=String(name||'').trim().replace(/[^\p{L}0-9 _-]/gu,'').slice(0,14);if(!name)return;if(state.players.some(p=>p.name.toLowerCase()===name.toLowerCase())){scoreUpdate('الاسم موجود بالفعل');return;}if(state.players.length>=6){scoreUpdate('الحد الأقصى 6 لاعبين');return;}state.players.push({name,score:0});scoreUpdate('انضم '+name);playSfx('turn');}
+function advance(){if(state.players.length>1&&!state.gameOver)state.turn=(state.turn+1)%state.players.length;}
+function resetScores(){clearTimeout(state.pendingRoundResetTimer);state.pendingRoundReset=false;state.players.forEach(p=>p.score=0);state.turn=0;state.gameOver=false;state.winner='';scoreUpdate('جولة جديدة');playSfx('confirm');showARNotice('بدأت جولة جديدة — النقاط أصبحت صفراً',1800);}
+function targetModel(){if(!state.rootMatrix)return null;const base=state.surfaceType==='wall'?multiply(multiply(multiply(state.rootMatrix,translate(0,.018,0)),rotateX(-Math.PI/2)),rotateY(state.boardYaw)):multiply(multiply(state.rootMatrix,translate(0,.92,0)),rotateY(state.boardYaw));/* ثابت في العالم: لا نغيّر المقياس حسب قرب الكاميرا */return multiply(base,scale(TARGET_WORLD_SCALE,TARGET_WORLD_SCALE,1));}
+function aimIntersection(origin,direction){const board=targetModel();if(!board)return null;const inv=invert(board);if(!inv)return null;const o=point(inv,origin),d=point(inv,direction,0);if(Math.abs(d[2])<1e-5)return null;const t=(.008-o[2])/d[2];if(t<=0)return null;const x=o[0]+d[0]*t,y=o[1]+d[1]*t,r=Math.hypot(x,y),cfg=DIFFICULTY[state.difficulty]||DIFFICULTY.medium;if(r>cfg.radius)return null;const world=point(board,[x,y,.008]),m=cfg.marks;let pts=1;if(r<m[0])pts=5;else if(r<m[1])pts=4;else if(r<m[2])pts=3;else if(r<m[3])pts=2;return {x,y,r,points:pts,world};}
+function aimBoardIntersection(origin,direction){const board=targetModel();if(!board)return false;const inv=invert(board);if(!inv)return false;const o=point(inv,origin),d=point(inv,direction,0);if(Math.abs(d[2])<1e-5)return false;const t=(.008-o[2])/d[2];if(t<=0)return false;const r=Math.hypot(o[0]+d[0]*t,o[1]+d[1]*t);return r<=(state.aimTarget?.228:.207)*TARGET_WORLD_SCALE;}
+function boardPlanePoint(origin,direction){const board=targetModel();if(!board)return null;const inv=invert(board);if(!inv)return null;const o=point(inv,origin),d=point(inv,direction,0);if(Math.abs(d[2])<1e-5)return null;const t=(.008-o[2])/d[2];if(t<=0)return null;const x=o[0]+d[0]*t,y=o[1]+d[1]*t;if(Math.hypot(x,y)>.235*TARGET_WORLD_SCALE)return null;return {x,y,world:point(board,[x,y,.012])};}
+function settleBallFlight(){const flight=state.ballFlight;if(!flight)return;state.ballFlight=null;state.ballPull=0;state.lastBallResult=flight.to.slice();state.pulse={from:flight.from.slice(),to:flight.to.slice(),start:performance.now(),hit:flight.hit};if(flight.hit){const p=state.players[state.turn];p.score+=flight.hit.points;if(p.score>=10){p.score=10;state.gameOver=true;state.winner=p.name;scoreUpdate(p.name+' فاز!');playSfx('win');showARNotice('فاز '+p.name+'! ممتاز!',2200);return;}scoreUpdate('+'+flight.hit.points+' نقطة');playSfx('hit');showARNotice('إصابة! +'+flight.hit.points+' نقطة',1000);}else{scoreUpdate('لم تصب الهدف');playSfx('miss');showARNotice('لم تصب الهدف',900);}advance();playSfx('turn');scoreUpdate('دور '+state.players[state.turn].name);}
+function startShot(powerOverride=null){
+ if(!state.placed||!state.currentRay||state.gameOver||state.ballFlight)return;
+ if(state.difficulty==='hard'&&!state.launcherPlaced){showARNotice('في الصعب فقط: ثبّت المسند أولاً بقول ثبت المسند',1700);return;}
+ const hit=aimIntersection(state.currentRay.origin,state.currentRay.direction);
+ const plane=boardPlanePoint(state.currentRay.origin,state.currentRay.direction);
+ const from=state.difficulty==='hard'?(launcherBallBase()||state.currentRay.origin.slice()):pointAlong(state.currentRay.origin,state.currentRay.direction,.22);
+ const end=plane?.world||pointAlong(state.currentRay.origin,state.currentRay.direction,2.2);
+ const power=Math.max(.15,Math.min(1,Number(powerOverride??(state.difficulty==='hard'?.72:state.difficulty==='medium'?.60:.52))));
+ const duration=state.difficulty==='hard'?680+(1-power)*260:520+(1-power)*210;
+ state.ballFlight={from:from.slice(),to:end.slice(),start:performance.now(),duration,apex:(state.difficulty==='hard'?.24:.16)+power*.36,hit};
+ state.ballPull=0;state.pointerDrag=null;playSfx('shot');scoreUpdate('الكرة في الطريق…');
+}
+function pointAlong(o,d,t){return [o[0]+d[0]*t,o[1]+d[1]*t,o[2]+d[2]*t];}
+function drawLineWorld(from,to,view,proj,alpha=1,color=[.25,1,.66,1]){dynamicLineData[0]=from[0];dynamicLineData[1]=from[1];dynamicLineData[2]=from[2];dynamicLineData[3]=0;dynamicLineData[4]=0;dynamicLineData[5]=to[0];dynamicLineData[6]=to[1];dynamicLineData[7]=to[2];dynamicLineData[8]=1;dynamicLineData[9]=0;gl.bindBuffer(gl.ARRAY_BUFFER,meshes.shotLine.buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,dynamicLineData);meshes.shotLine.count=2;drawMesh(meshes.shotLine,ID(),view,proj,[color[0],color[1],color[2],alpha]);}
+function beamModel(a,b,radius){
+ const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.max(.001,Math.hypot(dx,dy,dz));
+ const y=[dx/len,dy/len,dz/len];
+ const ref=Math.abs(y[1])>.92?[0,0,1]:[0,1,0];
+ const x=normalize3(cross3(y,ref));
+ const z=normalize3(cross3(x,y));
+ const m=ID(),half=len*.5,c=[(a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5];
+ m[0]=x[0]*radius;m[1]=x[1]*radius;m[2]=x[2]*radius;
+ m[4]=y[0]*half;m[5]=y[1]*half;m[6]=y[2]*half;
+ m[8]=z[0]*radius;m[9]=z[1]*radius;m[10]=z[2]*radius;
+ m[12]=c[0];m[13]=c[1];m[14]=c[2];return m;
+}
+function drawBeam(a,b,radius,view,proj,color){drawMesh(meshes.ball,beamModel(a,b,radius),view,proj,color);}
+function projectWorldToCanvas(world,view,proj){
+ if(!world)return null;const m=multiply(proj,view),x=world[0],y=world[1],z=world[2];
+ const cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],cw=m[3]*x+m[7]*y+m[11]*z+m[15];
+ if(cw<=.0001)return null;const nx=cx/cw,ny=cy/cw;if(nx< -1.25||nx>1.25||ny< -1.25||ny>1.25)return null;
+ return {x:(nx*.5+.5)*canvas.clientWidth,y:(1-(ny*.5+.5))*canvas.clientHeight};
+}
+function launcherPose(){if(!state.launcherMatrix)return null;/* تكبير ثابت في العالم، مع الحفاظ على نفس الـ Anchor */return multiply(multiply(state.launcherMatrix,rotateY(state.launcherYaw||0)),scale(LAUNCHER_WORLD_SCALE,LAUNCHER_WORLD_SCALE,LAUNCHER_WORLD_SCALE));}
+function launcherBallBase(){const m=launcherPose();return m?point(m,[0,.78,.045]):null;}
+function ballAimDirection(from,to){if(!to)return normalize3([0,.15,-1]);return normalize3([to[0]-from[0],to[1]-from[1],to[2]-from[2]]);}
+function ballPositionForPull(pull=0){const base=launcherBallBase();if(!base)return null;const aim=state.aimPreview?.world||state.lastBallResult||pointAlong(base,[0,.05,-1],2);const dir=ballAimDirection(base,aim);return [base[0]-dir[0]*pull*.22*LAUNCHER_WORLD_SCALE,base[1]-dir[1]*pull*.22*LAUNCHER_WORLD_SCALE,base[2]-dir[2]*pull*.22*LAUNCHER_WORLD_SCALE];}
+function ballPathPoint(from,to,t,apex=.42){const u=1-t;return [u*from[0]+t*to[0],u*from[1]+t*to[1]+4*apex*t*u,u*from[2]+t*to[2]];}
+function drawBallPath(from,to,view,proj,apex=.42,alpha=.88){let prev=ballPathPoint(from,to,0,apex);for(let i=1;i<=5;i++){const next=ballPathPoint(from,to,i/5,apex);drawLineWorld(prev,next,view,proj,alpha,[.28,.95,1,alpha]);prev=next;}}
+function drawBallAt(pos,view,proj,glow=true){if(!pos)return;const ballRadius=.036*BALL_VISUAL_SCALE;const m=multiply(translate(pos[0],pos[1],pos[2]),scale(ballRadius,ballRadius,ballRadius));drawMesh(meshes.ball,m,view,proj,glow?[.98,.82,.28,1]:[.25,.95,.78,1]);}
+function drawLauncher(view,proj,preview=false){
+ const m=preview&&state.launcherLastHit?multiply(state.launcherLastHit,scale(LAUNCHER_WORLD_SCALE,LAUNCHER_WORLD_SCALE,LAUNCHER_WORLD_SCALE)):launcherPose();if(!m)return;
+ const p=(x,y,z=0)=>point(m,[x,y,z]);
+ const k=LAUNCHER_WORLD_SCALE;
+ const wood=preview?[.68,.75,.76,.46]:[.19,.095,.052,1];
+ const woodLight=preview?[.78,.84,.84,.48]:[.39,.22,.12,1];
+ const metal=preview?[.76,.83,.84,.52]:[.18,.27,.25,1];
+ const metalLight=preview?[.84,.9,.9,.5]:[.48,.62,.55,1];
+ const wrap=preview?[.78,.84,.85,.42]:[.08,.48,.32,1];
+ const elastic=preview?[.73,.8,.82,.58]:[.43,.075,.13,1];
+ // Ergonomic handle with a gentle inward curve.
+ const h0=p(0,.035),h1=p(-.006,.16),h2=p(.012,.31),h3=p(.008,.48),h4=p(0,.65),forkBase=p(0,.755);
+ drawBeam(h0,h1,.058*k,view,proj,wood);
+ drawBeam(h1,h2,.052*k,view,proj,wood);
+ drawBeam(h2,h3,.044*k,view,proj,woodLight);
+ drawBeam(h3,h4,.039*k,view,proj,wood);
+ drawBeam(h4,forkBase,.043*k,view,proj,wood);
+ // Curved left and right fork branches, shaped like a real Y frame.
+ const l1=p(-.065,.81),l2=p(-.125,.89),left=p(-.175,1.005);
+ const r1=p(.065,.81),r2=p(.125,.89),right=p(.175,1.005);
+ drawBeam(forkBase,l1,.040*k,view,proj,wood);
+ drawBeam(l1,l2,.035*k,view,proj,woodLight);
+ drawBeam(l2,left,.030*k,view,proj,wood);
+ drawBeam(forkBase,r1,.040*k,view,proj,wood);
+ drawBeam(r1,r2,.035*k,view,proj,woodLight);
+ drawBeam(r2,right,.030*k,view,proj,wood);
+ // Compact grip wraps and metal ferrules make the silhouette easier to read.
+ drawBeam(p(-.038,.235),p(.038,.235),.018*k,view,proj,wrap);
+ drawBeam(p(-.034,.275),p(.034,.275),.010*k,view,proj,metalLight);
+ drawBeam(p(-.027,.39),p(.027,.39),.010*k,view,proj,metal);
+ drawBeam(p(-.194,.975),p(-.168,1.025),.022*k,view,proj,metalLight);
+ drawBeam(p(.168,1.025),p(.194,.975),.022*k,view,proj,metalLight);
+ const ball=preview?p(0,.80,.055):ballPositionForPull(state.ballPull);
+ if(ball){
+  // Two visible elastic bands converge on the ball pouch.
+  drawBeam(left,ball,preview?.013*k:.015*k,view,proj,elastic);
+  drawBeam(right,ball,preview?.013*k:.015*k,view,proj,elastic);
+  if(!preview&&(state.difficulty==='hard'||state.ballFlight)){drawBallAt(ball,view,proj);state.ballScreen=projectWorldToCanvas(ball,view,proj);}
+  else if(preview)state.ballScreen=null;
+ }
+}
+function drawLandingMarker(local,board,view,proj){if(!local||!board)return;const m=multiply(multiply(board,translate(local.x,local.y,.032)),scale(.48,.48,1));drawMesh(meshes.rings[0],m,view,proj,[.35,.95,1,.96]);drawMesh(meshes.center,m,view,proj,[.35,.95,1,.9]);}
+function getAim(viewerTransform){const m=viewerTransform.matrix,p=[m[12],m[13],m[14]],d=[-m[8],-m[9],-m[10]],len=Math.hypot(...d)||1;return {origin:p,direction:d.map(x=>x/len)};}
+function drawSceneForView(view,projection,viewerTransform){
+ const viewMatrix=view.transform.inverse.matrix,proj=projection;
+ if(state.placing&&state.lastHit){const c=multiply(state.lastHit,scale(TARGET_WORLD_SCALE,TARGET_WORLD_SCALE,1));drawMesh(meshes.groundDisc,c,viewMatrix,proj,[.62,.70,.67,.68]);drawMesh(meshes.groundOuter,c,viewMatrix,proj,[.94,1,.97,1]);drawMesh(meshes.groundRing,c,viewMatrix,proj,[.98,1,.99,1]);drawMesh(meshes.groundInner,c,viewMatrix,proj,[.82,.94,.88,1]);}
+ if(state.difficulty==='hard'&&state.launcherPlacing&&state.launcherLastHit){const lm=multiply(state.launcherLastHit,scale(LAUNCHER_WORLD_SCALE,LAUNCHER_WORLD_SCALE,LAUNCHER_WORLD_SCALE));drawMesh(meshes.groundDisc,lm,viewMatrix,proj,[.62,.69,.73,.56]);drawMesh(meshes.groundOuter,lm,viewMatrix,proj,[.82,.91,.96,.96]);drawMesh(meshes.groundRing,lm,viewMatrix,proj,[.95,.98,1,1]);drawLauncher(viewMatrix,proj,true);}
+ if(state.placed&&state.rootMatrix){const b=targetModel();drawMesh(meshes.targetDisc,b,viewMatrix,proj,[.015,.08,.045,.88]);drawMesh(makeRingPlaceholder(),b,viewMatrix,proj,[.2,.98,.62,1]);for(let i=0;i<meshes.rings.length;i++)drawMesh(meshes.rings[i],b,viewMatrix,proj,[[.2,.98,.62,1],[.8,1,.9,1],[.2,.72,1,1],[1,1,1,1]][i]);drawMesh(meshes.center,b,viewMatrix,proj,[.15,1,.62,1]);uploadScore();const sb=multiply(multiply(b,translate(.43,0,.024)),scale(.158,.158,1));drawMesh(meshes.scoreDisc,sb,viewMatrix,proj,[1,1,1,1],scoreTexture);uploadRules();const rm=multiply(multiply(b,translate(-.69,0,.026)),scale(.435,.36,1));drawMesh(meshes.rulesQuad,rm,viewMatrix,proj,[1,1,1,1],rulesTexture);uploadSettings();const stm=settingsModel();drawMesh(meshes.settingsQuad,stm,viewMatrix,proj,[1,1,1,1],settingsTexture);if(state.soundPanel){if(state.soundDirty)drawSoundMenu(state.aimAudioItem??-1);uploadSoundMenu();const sm=audioPanelModel();drawMesh(meshes.audioQuad,sm,viewMatrix,proj,[1,1,1,1],soundTexture);}}
+ if(state.difficulty==='hard'&&state.launcherPlaced){drawLauncher(viewMatrix,proj,false);if(!state.ballFlight&&state.aimPreview&&Math.hypot(state.aimPreview.x,state.aimPreview.y)<.235){const bp=ballPositionForPull(state.ballPull);if(bp)drawBallPath(bp,state.aimPreview.world,viewMatrix,proj,.34+state.ballPull*.35,.72);drawLandingMarker(state.aimPreview,targetModel(),viewMatrix,proj);}}
+ if(state.ballFlight){const f=state.ballFlight,elapsed=Math.max(0,performance.now()-f.start),t=Math.min(1,elapsed/f.duration),pos=ballPathPoint(f.from,f.to,t,f.apex);drawBallAt(pos,viewMatrix,proj,true);if(elapsed>=f.duration)settleBallFlight();}
+ if(!state.domOverlayActive){const cursor=multiply(view.transform.matrix,translate(0,0,-.82)),hot=state.aimTarget||state.aimAudioItem!==null,cc=hot?[.10,1,.48,1]:[1,.78,.22,1];drawMesh(meshes.aimHalo,cursor,viewMatrix,proj,[cc[0],cc[1],cc[2],.28]);drawMesh(meshes.aimOuter,cursor,viewMatrix,proj,[cc[0],cc[1],cc[2],.92]);drawMesh(meshes.aimRing,cursor,viewMatrix,proj,[.96,.99,1,1]);drawMesh(meshes.aimInner,cursor,viewMatrix,proj,[cc[0],cc[1],cc[2],1]);drawMesh(meshes.aimCenter,cursor,viewMatrix,proj,[1,1,1,1]);drawMesh(meshes.crossH,cursor,viewMatrix,proj,[cc[0],cc[1],cc[2],1]);drawMesh(meshes.crossV,cursor,viewMatrix,proj,[cc[0],cc[1],cc[2],1]);}
+ if(state.pulse&&performance.now()-state.pulse.start<220)drawLineWorld(state.pulse.from,state.pulse.to,viewMatrix,proj,1-(performance.now()-state.pulse.start)/220);
+}
+function makeRingPlaceholder(){return meshes.targetOuter;}
+function normalize3(v){const n=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/n,v[1]/n,v[2]/n];}
+function dot3(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function cross3(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function smoothPoseMatrix(previous,next,alpha=.22){
+ if(!previous)return new Float32Array(next);
+ const out=new Float32Array(16),lerp=(a,b,t)=>a+(b-a)*t;
+ const dx=next[12]-previous[12],dy=next[13]-previous[13],dz=next[14]-previous[14],dist=Math.hypot(dx,dy,dz);
+ let posAlpha=dist<.0045?0:dist<.022?.055:dist<.10?.11:Math.min(.28,Math.max(.14,alpha*.82));
+ const oldZ=[previous[8],previous[9],previous[10]],newZ=[next[8],next[9],next[10]];
+ const dot=Math.max(-1,Math.min(1,dot3(normalize3(oldZ),normalize3(newZ))));
+ const angle=Math.acos(dot);
+ let rotAlpha=angle<.004?0:Math.min(.17,Math.max(.035,alpha*.48));
+ let x=normalize3([lerp(previous[0],next[0],rotAlpha),lerp(previous[1],next[1],rotAlpha),lerp(previous[2],next[2],rotAlpha)]);
+ let y0=[lerp(previous[4],next[4],rotAlpha),lerp(previous[5],next[5],rotAlpha),lerp(previous[6],next[6],rotAlpha)];
+ const proj=dot3(x,y0);let y=normalize3([y0[0]-proj*x[0],y0[1]-proj*x[1],y0[2]-proj*x[2]]);let z=normalize3(cross3(x,y));
+ const zRef=[lerp(previous[8],next[8],rotAlpha),lerp(previous[9],next[9],rotAlpha),lerp(previous[10],next[10],rotAlpha)];
+ if(dot3(z,zRef)<0){y=y.map(v=>-v);z=z.map(v=>-v);}
+ out[0]=x[0];out[1]=x[1];out[2]=x[2];out[3]=0;out[4]=y[0];out[5]=y[1];out[6]=y[2];out[7]=0;out[8]=z[0];out[9]=z[1];out[10]=z[2];out[11]=0;
+ out[12]=previous[12]+dx*posAlpha;out[13]=previous[13]+dy*posAlpha;out[14]=previous[14]+dz*posAlpha;out[15]=1;
+ return out;
+}
+function stablePreviewMatrix(previous,next,kind){
+ if(!previous){state[kind+'Candidate']=null;state[kind+'CandidateCount']=0;return new Float32Array(next);}
+ const dist=Math.hypot(previous[12]-next[12],previous[13]-next[13],previous[14]-next[14]);
+ const candidateKey=kind+'Candidate',countKey=kind+'CandidateCount';
+ if(dist>.42){
+  const c=state[candidateKey];
+  if(!c||Math.hypot(c[12]-next[12],c[13]-next[13],c[14]-next[14])>.10){state[candidateKey]=new Float32Array(next);state[countKey]=1;return new Float32Array(previous);}
+  state[candidateKey]=smoothPoseMatrix(c,next,.30);state[countKey]=(state[countKey]||0)+1;
+  if(state[countKey]<3)return new Float32Array(previous);
+  const accepted=new Float32Array(state[candidateKey]);state[candidateKey]=null;state[countKey]=0;return smoothPoseMatrix(previous,accepted,.34);
+ }
+ state[candidateKey]=null;state[countKey]=0;
+ return smoothPoseMatrix(previous,next,dist<.025?.12:dist<.12?.19:.28);
+}
+function smoothAimRay(raw,now){
+ if(!state.filteredRay){state.filteredRay={origin:raw.origin.slice(),direction:raw.direction.slice()};state.lastAimFilterAt=now;return {origin:state.filteredRay.origin.slice(),direction:state.filteredRay.direction.slice()};}
+ const prev=state.filteredRay,dt=Math.max(.016,Math.min(.12,(now-(state.lastAimFilterAt||now-33))/1000));state.lastAimFilterAt=now;
+ const od=Math.hypot(raw.origin[0]-prev.origin[0],raw.origin[1]-prev.origin[1],raw.origin[2]-prev.origin[2]);
+ const oa=od<.0025?0:Math.max(.075,Math.min(.34,.075+(od/dt)*.018));
+ const origin=prev.origin.map((v,i)=>v+(raw.origin[i]-v)*oa);
+ const d0=normalize3(prev.direction),d1=normalize3(raw.direction),dot=Math.max(-1,Math.min(1,dot3(d0,d1))),angle=Math.acos(dot);
+ const da=angle<.0035?0:Math.max(.075,Math.min(.42,.075+angle*1.35));
+ const direction=da===0?d0:normalize3(d0.map((v,i)=>v+(d1[i]-v)*da));
+ state.filteredRay={origin,direction};
+ return {origin:origin.slice(),direction:direction.slice()};
+}
+function smoothAimFlag(raw){
+ const now=performance.now();
+ if(raw)state.aimLastHitAt=now;
+ if(raw===state.aimTarget){state.aimCandidateCount=0;return;}
+ if(!raw&&state.aimTarget&&now-(state.aimLastHitAt||0)<145)return;
+ if(raw===state.aimCandidate)state.aimCandidateCount++;else{state.aimCandidate=raw;state.aimCandidateCount=1;}
+ if(state.aimCandidateCount>=4){state.aimTarget=raw;state.aimCandidateCount=0;}
+}
+function smoothSettingsSelection(raw){
+ if(raw===state.settingsHit){state.settingsCandidateCount=0;return;}
+ if(raw===state.settingsCandidate)state.settingsCandidateCount++;else{state.settingsCandidate=raw;state.settingsCandidateCount=1;}
+ if(state.settingsCandidateCount>=4){state.settingsHit=raw;state.settingsCandidateCount=0;}
+}
+function smoothAudioSelection(raw){
+ if(raw===state.aimAudioItem){state.audioCandidateCount=0;return;}
+ if(raw===state.audioCandidate)state.audioCandidateCount++;else{state.audioCandidate=raw;state.audioCandidateCount=1;}
+ if(state.audioCandidateCount>=3){state.aimAudioItem=raw;state.audioCandidateCount=0;}
+}
+function renderFrame(time,frame){
+ if(!state.session)return;
+ const renderStarted=performance.now();
+ try{
+  state.lastDrawTime=time;
+  const session=state.session,layer=session.renderState.baseLayer;
+  if(!layer||!state.refSpace)return;
+  const viewerPose=frame.getViewerPose(state.refSpace);
+  if(!viewerPose)return;
+  state.ballScreen=null;
+  if(state.anchor){try{const ap=frame.getPose(state.anchor.anchorSpace,state.refSpace);if(ap){const candidate=ap.transform.matrix;if(candidate&&candidate.length===16&&Array.from(candidate).every(Number.isFinite))state.rootMatrix=new Float32Array(candidate);}}catch(e){console.warn('Anchor pose unavailable; keeping last stable world pose',e);}}if(state.launcherAnchor){try{const lp=frame.getPose(state.launcherAnchor.anchorSpace,state.refSpace);if(lp){const candidate=lp.transform.matrix;if(candidate&&candidate.length===16&&Array.from(candidate).every(Number.isFinite))state.launcherMatrix=new Float32Array(candidate);}}catch(e){console.warn('Launcher anchor pose unavailable; keeping last stable world pose',e);}}
+  const ray=getAim(viewerPose.transform);state.currentRay=ray;const wasAimTarget=state.aimTarget;state.aimPreview=state.placed?boardPlanePoint(ray.origin,ray.direction):null;state.aimHit=state.placed?aimIntersection(ray.origin,ray.direction):null;smoothAimFlag(state.placed?aimBoardIntersection(ray.origin,ray.direction):false);if(state.aimTarget&&!wasAimTarget)playSfx('lock');const nextSettingsItem=state.placed?settingsIntersection(ray):null;const oldSettingsHit=state.settingsHit;smoothSettingsSelection(nextSettingsItem);if(state.settingsHit!==oldSettingsHit){state.settingsDirty=true;drawSettings(state.settingsHit??-1);if(state.settingsHit!==null)playSfx('menu');}const nextAudioItem=state.placed&&state.soundPanel?audioPanelIntersection(ray):null;const oldAudioItem=state.aimAudioItem;smoothAudioSelection(nextAudioItem);if(state.aimAudioItem!==oldAudioItem){if(state.soundPanel){state.soundDirty=true;if(state.aimAudioItem!==null)playSfx('menu');}}
+  if((state.placing||state.launcherPlacing)&&state.hitSource){
+   let found=null;
+   try{const hits=frame.getHitTestResults(state.hitSource);for(const h of hits){const p=h.getPose(state.refSpace);if(!p)continue;const m=p.transform.matrix;let type=null;if(m[5]>.62)type='floor';else if(Math.abs(m[5])<.35)type='wall';if(type&&(!state.launcherPlacing||type==='floor')){found={hit:h,matrix:new Float32Array(m),type};break;}}}catch(e){console.warn('Hit test frame failed',e);}
+   if(state.placing){if(found){const hadNoHit=!state.lastHit||state.lastHitType!==found.type;if(hadNoHit){state.lastHit=new Float32Array(found.matrix);state.markerCandidate=null;state.markerCandidateCount=0;}else state.lastHit=stablePreviewMatrix(state.lastHit,found.matrix,'marker');state.lastHitType=found.type;state.lastHitAt=performance.now();if(hadNoHit)showARNotice(found.type==='wall'?'تم اكتشاف حائط — قل ثبّت':'تم العثور على أرض أو سطح — قل ثبّت',1400);if(state.confirmPlace){state.confirmPlace=false;placeTarget(found.hit,frame,state.lastHit,found.type);}}else if(state.lastHit&&performance.now()-state.lastHitAt>3400)state.lastHit=null;if(state.confirmPlace&&state.lastHit&&performance.now()-state.lastHitAt<4200){state.confirmPlace=false;placeTarget(null,frame,state.lastHit,state.lastHitType);}}
+   else if(state.launcherPlacing){if(found){const hadNoHit=!state.launcherLastHit;if(hadNoHit){state.launcherLastHit=new Float32Array(found.matrix);state.launcherCandidate=null;state.launcherCandidateCount=0;}else state.launcherLastHit=stablePreviewMatrix(state.launcherLastHit,found.matrix,'launcher');state.launcherLastHitAt=performance.now();if(hadNoHit)showARNotice('ظل المسند ظاهر — قل ثبّت المسند',1400);if(state.confirmLauncher){state.confirmLauncher=false;placeLauncher(found.hit,frame,state.launcherLastHit);}}else if(state.launcherLastHit&&performance.now()-state.launcherLastHitAt>3400)state.launcherLastHit=null;if(state.confirmLauncher&&state.launcherLastHit&&performance.now()-state.launcherLastHitAt<4200){state.confirmLauncher=false;placeLauncher(null,frame,state.launcherLastHit);}}
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);gl.viewport(0,0,layer.framebufferWidth,layer.framebufferHeight);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  for(const view of viewerPose.views){const vp=layer.getViewport(view);gl.viewport(vp.x,vp.y,vp.width,vp.height);drawSceneForView(view,view.projectionMatrix,viewerPose.transform);}
+ }catch(error){
+  console.warn('VIAR frame recovered from error:',error);
+  state.frameErrors=(state.frameErrors||0)+1;
+  if(state.frameErrors>60){status('تعذر رسم بعض الإطارات','تمت محاولة استمرار اللعبة. أوقف التجربة وأعد فتحها إذا استمر التجمّد.');state.frameErrors=0;}
+ }finally{
+  if(state.lastDrawTime===time){state.lastRenderCost=performance.now()-renderStarted;}
+  if(state.session){try{state.session.requestAnimationFrame(renderFrame);}catch(error){console.error('XR animation loop stopped',error);}}
+ }
+}
+async function placeTarget(hit,frame,matrix,type){
+ if(state.placed||!matrix)return;
+ state.rootMatrix=new Float32Array(matrix);state.anchorPoseReady=false;state.surfaceType=type||state.lastHitType||'floor';
+ const inv=invert(state.rootMatrix),vp=frame.getViewerPose(state.refSpace)?.transform.position;
+ if(inv&&vp&&state.surfaceType!=='wall'){const local=point(inv,[vp.x,vp.y,vp.z]);state.boardYaw=Math.atan2(local[0],local[2]);}else state.boardYaw=0;
+ state.placed=true;state.placing=false;state.lastHit=null;state.lastHitAt=0;state.soundPanel=false;
+ if(state.difficulty==='hard'){
+  state.launcherPlacing=true;state.launcherPlaced=false;state.launcherLastHit=null;scoreUpdate('ضع المسند');
+  showARNotice('الهدف ثبت! حرّك ظل المسند على الأرض وقل: ثبت المسند',2600);
+ }else{
+  clearLauncherPlacement();scoreUpdate('الهدف جاهز — صوّب بالمؤشر');
+  showARNotice('الهدف ثبت! وجّه المؤشر وقل اضرب — لا حاجة للمسند في هذا المستوى',2300);
+ }
+ playSfx('place');
+ if(hit&&typeof hit.createAnchor==='function'){try{const anchor=await hit.createAnchor();if(state.session&&state.placed)state.anchor=anchor;else anchor.delete?.();}catch(e){console.warn('Anchor fallback: local reference space',e);}}
+}
+async function placeLauncher(hit,frame,matrix){if(state.launcherPlaced||!matrix)return;state.launcherMatrix=new Float32Array(matrix);state.launcherPlacing=false;state.launcherPlaced=true;state.launcherLastHit=null;state.launcherLastHitAt=0;const lp=[state.launcherMatrix[12],state.launcherMatrix[13],state.launcherMatrix[14]],tp=state.rootMatrix?[state.rootMatrix[12],state.rootMatrix[13],state.rootMatrix[14]]:[lp[0],lp[1],lp[2]-1];state.launcherYaw=Math.atan2(tp[0]-lp[0],tp[2]-lp[2]);playSfx('place');showARNotice('تم تثبيت المسند! ابدأ التصويب واللعب',1900);scoreUpdate('المسند جاهز');if(hit&&typeof hit.createAnchor==='function'){try{const a=await hit.createAnchor();if(state.session&&state.launcherPlaced)state.launcherAnchor=a;else a.delete?.();}catch(e){console.warn('Launcher anchor fallback',e);}}}
+function beginCountdown(){if(!state.session||state.countdown||state.placed||state.placing)return;let n=3;playSfx('countdown');const hard=state.difficulty==='hard';status('ابحث عن سطح لوضع الهدف',hard?'حرّك الهاتف ببطء نحو الأرض أو الحائط. بعد تثبيت الهدف سيظهر ظل المسند للمستوى الصعب.':'حرّك الهاتف ببطء نحو الأرض أو الحائط. بعد تثبيت الهدف صوّب بالمؤشر مباشرة دون مسند أو كرة مثبتة.',true);showARNotice('وجّه الكاميرا إلى الأرض أو الحائط حتى يظهر ظل الهدف',2400);state.countdown=setInterval(()=>{n--;if(n<=0){clearInterval(state.countdown);state.countdown=null;state.placing=true;state.confirmPlace=false;state.lastHit=null;playSfx('ready');}else playSfx('countdown');},1000);}
+function resetPlacement(){if(state.anchor){try{state.anchor.delete?.();}catch(e){}}if(state.launcherAnchor){try{state.launcherAnchor.delete?.();}catch(e){}}state.anchor=null;state.launcherAnchor=null;state.rootMatrix=null;state.launcherMatrix=null;state.anchorPoseReady=false;state.boardMatrix=null;state.placed=false;state.placing=false;state.launcherPlaced=false;state.launcherPlacing=false;state.confirmPlace=false;state.confirmLauncher=false;state.lastHit=null;state.lastHitAt=0;state.markerCandidate=null;state.markerCandidateCount=0;state.launcherLastHit=null;state.launcherLastHitAt=0;state.launcherCandidate=null;state.launcherCandidateCount=0;state.ballFlight=null;state.pointerDrag=null;state.ballPull=0;state.aimPreview=null;state.lastBallResult=null;state.boardYaw=0;state.launcherYaw=0;state.surfaceType='floor';state.lastHitType='floor';state.soundPanel=false;state.aimAudioItem=null;state.settingsHit=null;state.settingsDirty=true;state.rulesDirty=true;state.countdown&&clearInterval(state.countdown);state.countdown=null;}
+function voiceActionKey(t){
+ if(/^(اضرب|ضرب|اطلق|اطلاق|ارمي|ارم|سيب)(\s|$)/.test(t))return 'shoot';
+ if(/^(شد|اسحب|شد للخلف)(\s|$)/.test(t))return 'pull';
+ if(/^(ثبت المسند|ثبت المقلاع|ثبتي المسند)(\s|$)/.test(t))return 'launcher-place';
+ if(/^(ثبت|ثبتي|تثبيت)(\s|$)/.test(t))return 'place';
+ if(/^(اضغط|افتح الصوتيات|الصوتيات)(\s|$)/.test(t))return 'press';
+ if(/^(نعم|ايوه|اه|تمام|موافق|لا|لأ|الغاء|الغي)(\s|$)/.test(t))return 'confirm:'+t.split(' ')[0];
+ if(/^(اعادة الجولة|اعاده الجوله|جولة جديدة|جوله جديده|ابدأ من جديد|ابدا من جديد)$/.test(t))return 'reset-request';
+ if(/^(التالي|الدور التالي|مكان جديد|غير المكان|ابدأ|ابدا|شغل|إنهاء اللعبة|انهاء اللعبه)$/.test(t))return t;
+ return '';
+}
+function requestRoundReset(){
+ if(state.pendingRoundReset){showARNotice('بانتظار التأكيد: قل نعم أو لا',1600);return;}
+ state.pendingRoundReset=true;
+ clearTimeout(state.pendingRoundResetTimer);
+ showARNotice('تأكيد إعادة الجولة؟ قل نعم لإعادة النقاط أو لا للإلغاء',6500);
+ state.pendingRoundResetTimer=setTimeout(()=>{
+  if(!state.pendingRoundReset)return;
+  state.pendingRoundReset=false;
+  showARNotice('انتهى وقت التأكيد — لم تتغير النقاط',1700);
+ },7500);
+}
+function addVoiceCommand(phrase,source='final'){
+ const now=Date.now();
+ if(!phrase||now-state.lastVoice<130)return;
+ const t=normalize(phrase);
+ if(!t)return;
+ const action=voiceActionKey(t);
+ // Suppress an interim command repeated again by the final recognition result.
+ if(action&&action===state.lastVoiceAction&&now-state.lastVoiceActionAt<1050)return;
+ state.lastVoice=now;
+ if(action){state.lastVoiceAction=action;state.lastVoiceActionAt=now;}
+ if(state.pendingRoundReset){
+  if(/^(نعم|ايوه|اه|تمام|موافق|أيوه|اوك|اوكي)$/.test(t)){
+   clearTimeout(state.pendingRoundResetTimer);state.pendingRoundReset=false;resetScores();return;
+  }
+  if(/^(لا|لأ|الغاء|الغي|مش عايز|مش موافق|بلاش)$/.test(t)){
+   clearTimeout(state.pendingRoundResetTimer);state.pendingRoundReset=false;showARNotice('تم إلغاء إعادة الجولة — النقاط محفوظة',1900);playSfx('turn');return;
+  }
+  showARNotice('قل نعم للتأكيد أو لا للإلغاء',1500);return;
+ }
+ if(/^(اعادة الجولة|اعاده الجوله|اعد الجوله|جولة جديدة|جوله جديده|اعادة اللعب|اعاده اللعبه|ابدأ من جديد|ابدا من جديد|صفر النقاط)$/.test(t)){
+  requestRoundReset();return;
+ }
+ if(t.includes('القائمة')||t==='رجوع'||t==='عودة'){window.location.href='index.html';return;}
+ if(t.includes('انهاء اللعبه')||t.includes('انهاء التجربه')||t==='خروج'||t.includes('اقفل اللعبه')){endAR();return;}
+ if(t.includes('ثبت المسند')||t.includes('ثبت المقلاع')){if(state.difficulty!=='hard'){showARNotice('المسند مطلوب في المستوى الصعب فقط',1300);}else if(state.launcherPlacing&&state.launcherLastHit)state.confirmLauncher=true;else showARNotice('حرّك ظل المسند على الأرض أولاً',1300);return;}
+ const add=t.match(/(?:^|\s)(?:زود|زودي|ضيف|ضيفي|اضف|اضيف)\s+(.+)$/);
+ if(add){addPlayer(add[1]);return;}
+ if(t.includes('صعب')){setDifficulty('hard');return;}
+ if(t.includes('سهل')){setDifficulty('easy');return;}
+ if(t.includes('متوسط')||t.includes('عادي')){setDifficulty('medium');return;}
+ if(t.includes('كتم الصوت')){state.soundMuted=true;state.soundDirty=true;state.settingsDirty=true;drawSettings(-1);drawSoundMenu(-1);showARNotice('تم كتم الصوت',1000);return;}
+ if(t.includes('افتح الصوتيات')||t==='الصوتيات'||t.includes('قائمة الصوت')){toggleSoundPanel(true);return;}
+ if(t.includes('تشغيل الصوت')||t==='افتح الصوت'||t==='شغل الصوت'){state.soundMuted=false;state.soundDirty=true;state.settingsDirty=true;drawSettings(-1);drawSoundMenu(-1);playSfx('turn');showARNotice('تم تشغيل الصوت',1000);return;}
+ if(t.includes('اقفل الصوتيات')){toggleSoundPanel(false);return;}
+ if(t.includes('اضغط')){if(state.settingsHit!==null){activateSettingsItem(state.settingsHit);return;}if(state.soundPanel&&state.aimAudioItem!==null){activateSoundItem(state.aimAudioItem);return;}if(state.aimTarget){toggleSoundPanel();return;}showARNotice('وجّه المؤشر إلى الهدف أو قائمة الصوتيات أولاً',1300);return;}
+ if(t==='شد'||t.includes('اسحب')||t.includes('شد للخلف')){if(state.difficulty==='hard'&&state.launcherPlaced){state.voicePull=.78;state.ballPull=.78;showARNotice('تم شد المطاط — قل ارمي أو سيب',1600);playSfx('lock');}else showARNotice('السحب متاح في المستوى الصعب فقط',1200);return;}
+ if(t==='ارمي'||t==='ارم'||t==='سيب'){startShot(state.voicePull||.62);state.voicePull=0;return;}
+ if(t.includes('صوت الاطلاق')){playSfx('shot');return;}
+ if(t.includes('صوت الاصابه')){playSfx('hit');return;}
+ if(t.includes('صوت الخطا')){playSfx('miss');return;}
+ if(t.includes('صوت التثبيت')){playSfx('place');return;}
+ if(t.includes('ثبت')||t.includes('ثبتي')||t.includes('تثبيت')){if(state.difficulty==='hard'&&state.launcherPlacing&&state.launcherLastHit)state.confirmLauncher=true;else if(state.placing&&state.lastHit&&performance.now()-state.lastHitAt<3800)state.confirmPlace=true;else showARNotice('انتظر ظهور ظل التثبيت أولاً',1100);return;}
+ if(t.includes('اضرب')||t.includes('ضرب')||t.includes('اطلق')){startShot(state.difficulty==='hard'?(state.voicePull||.68):.55);state.voicePull=0;return;}
+ if(t==='التالي'||t.includes('الدور التالي')||t.includes('اللي بعده')){advance();playSfx('turn');scoreUpdate('دور '+state.players[state.turn].name);return;}
+ if(t.includes('مكان جديد')||t.includes('غير المكان')){resetPlacement();beginCountdown();return;}
+ if(t==='ابدا'||t==='ابدأ'||t.includes('شغل')||t==='ابدئي')beginCountdown();
+}
+
+function SpeechCtor(){return window.SpeechRecognition||window.webkitSpeechRecognition||null;}
+function stopVoice(){
+ state.manualStop=true;clearTimeout(state.recognitionRestart);clearTimeout(state.interimTimer);state.interimCommand='';
+ if(state.recognizer){try{state.recognizer.onend=null;state.recognizer.stop();}catch(e){}}
+ state.recognizer=null;
+}
+function fastInterimCandidate(text){
+ const t=normalize(text);
+ if(!t)return '';
+ const exact=new Set(['اضرب','ضرب','اطلق','ارمي','ارم','سيب','شد','اسحب','ثبت','ثبتي','تثبيت','ثبت المسند','ثبت المقلاع','اضغط','التالي','نعم','ايوه','اه','تمام','موافق','لا','الغاء','الغي','انهاء اللعبه','انهاء التجربه','اعادة الجولة','اعاده الجوله','جوله جديده','جولة جديدة','مكان جديد','ابدا','ابدأ']);
+ if(exact.has(t))return t;
+ if(/^(اضرب|ثبت|اضغط|التالي|نعم|لا)(\s|$)/.test(t))return t;
+ return '';
+}
+function queueInterimCommand(text){
+ const candidate=fastInterimCandidate(text);
+ if(!candidate){clearTimeout(state.interimTimer);state.interimCommand='';return;}
+ if(candidate===state.interimCommand)return;
+ state.interimCommand=candidate;clearTimeout(state.interimTimer);
+ state.interimTimer=setTimeout(()=>{
+  if(state.interimCommand===candidate&&!state.manualStop&&(state.session||state.sessionStarting)){
+   state.interimCommand='';addVoiceCommand(candidate,'interim');
+  }
+ },260);
+}
+function startVoiceCycle(){
+ if(state.manualStop||(!state.session&&!state.sessionStarting)||state.recognizer)return;
+ const C=SpeechCtor();
+ if(!C){status('الأوامر الصوتية غير مدعومة','استخدم Chrome على Android. بديل اللعب: نقرة واحدة لتثبيت الظل ونقرتان للتصويب.',false);showARNotice('التعرف الصوتي غير مدعوم في هذا المتصفح',3500);return;}
+ let rec;try{rec=new C();}catch(e){scheduleVoiceRestart(450);return;}
+ state.recognizer=rec;rec.lang='ar-EG';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=2;
+ rec.onresult=e=>{
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   const result=e.results[i],text=normalize(result[0]?.transcript||'');
+   if(!text)continue;
+   if(result.isFinal){clearTimeout(state.interimTimer);state.interimCommand='';showARNotice('سمعت: '+text,700);addVoiceCommand(text,'final');}
+   else queueInterimCommand(text);
+  }
+ };
+ rec.onerror=e=>{
+  if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){
+   state.manualStop=true;state.recognizer=null;state.micGranted=false;state.micPermission='denied';status('الميكروفون غير متاح','افتح إعدادات الموقع في Chrome ← الأذونات ← الميكروفون ← سماح، ثم اضغط إعادة طلب السماح.',false);micPermissionDetail('denied');showARNotice('الميكروفون غير مسموح — اضغط «اسمح بالميكروفون» بعد تعديل إذن الموقع',4500);
+  }else if(e.error==='network'){
+   status('التعرف الصوتي يحتاج إنترنت','تأكد من الاتصال، وسيحاول VIAR الاستماع مجدداً.',false);showARNotice('إعادة الاتصال بالتعرف الصوتي…',1300);scheduleVoiceRestart(260);
+  }else if(e.error==='no-speech'){
+   // Keep the continuous listener alive without a long dead period.
+   scheduleVoiceRestart(220);
+  }
+ };
+ rec.onend=()=>{if(state.recognizer===rec)state.recognizer=null;if(state.manualStop||(!state.session&&!state.sessionStarting))return;scheduleVoiceRestart(220);};
+ try{rec.start();}catch(e){state.recognizer=null;scheduleVoiceRestart(320);}
+}
+function scheduleVoiceRestart(ms=220){clearTimeout(state.recognitionRestart);state.recognitionRestart=setTimeout(()=>{if(!state.manualStop&&(state.session||state.sessionStarting))startVoiceCycle();},ms);}
+
+function startVoice(){state.manualStop=false;if(!state.micGranted){micPermissionDetail(state.micPermission==='denied'?'denied':'prompt');showARNotice('اسمح بالميكروفون من زر السماح أولاً',2600);return;}if(!SpeechCtor()){status('الأوامر الصوتية غير مدعومة','استخدم Chrome على Android. يمكن التصويب بالنقر المزدوج.',false);micPermissionDetail('unsupported','الميكروفون مسموح، لكن التعرف على الكلام غير مدعوم في هذا المتصفح.');return;}startVoiceCycle();}
+function requestLandscapeLock(){
+ try{
+  if(!screen.orientation||typeof screen.orientation.lock!=='function')return Promise.resolve(false);
+  return screen.orientation.lock('landscape-primary').then(()=>{state.orientationLocked=true;return true;}).catch(()=>false);
+ }catch(e){return Promise.resolve(false);}
+}
+function releaseLandscapeLock(){
+ try{if(screen.orientation&&typeof screen.orientation.unlock==='function')screen.orientation.unlock();}catch(e){}
+ state.orientationLocked=false;
+}
+async function startAR(){if(state.sessionStarting||state.session)return;state.sessionStarting=true;$('launchBtn').disabled=true;$('launchBtn').textContent='جارٍ فتح الكاميرا…';try{requestLandscapeLock();if(!gl)throw new Error('محرك الرسوميات لم يبدأ. أعد تحميل الصفحة أو استخدم Chrome محدثاً.');if(!window.isSecureContext)throw new Error('يجب فتح التطبيق من HTTPS.');if(!navigator.xr)throw new Error('هذا المتصفح لا يوفر WebXR AR. استخدم Chrome على Android مع خدمات Google للواقع المعزز.');/* requestSession must be called before awaiting anything so Android keeps the user's tap activation */const sessionPromise=navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['anchors','local-floor','dom-overlay'],domOverlay:{root:document.body}});startVoice();const session=await sessionPromise;await gl.makeXRCompatible();state.session=session;state.domOverlayActive=!!session.domOverlayState;document.body.classList.toggle('dom-overlay-active',state.domOverlayActive);session.addEventListener('end',onSessionEnd,{once:true});const landscapeLocked=await requestLandscapeLock();if(!landscapeLocked&&window.matchMedia&&window.matchMedia('(orientation: portrait)').matches)showARNotice('لف الهاتف بالعرض وثبّت الاتجاه الأفقي للحصول على لوحة مستقيمة',3200);const layer=new XRWebGLLayer(session,gl,{alpha:true,depth:true,stencil:false,antialias:false,framebufferScaleFactor:.38});session.updateRenderState({baseLayer:layer});try{state.refSpace=await session.requestReferenceSpace('local-floor');}catch(e){state.refSpace=await session.requestReferenceSpace('local');}state.viewerSpace=await session.requestReferenceSpace('viewer');try{state.hitSource=await session.requestHitTestSource({space:state.viewerSpace,entityTypes:['plane']});}catch(hitSourceError){state.hitSource=await session.requestHitTestSource({space:state.viewerSpace});}document.body.classList.add('ar-active');if(!state.micGranted)micPermissionDetail(state.micPermission==='denied'?'denied':'prompt');session.requestAnimationFrame(renderFrame);$('readyText').textContent='الكاميرا تعمل';playSfx('ready');}catch(e){console.error(e);stopVoice();if(state.session){try{await state.session.end();}catch(_){}}state.session=null;state.sessionStarting=false;document.body.classList.remove('ar-active');$('launchBtn').disabled=false;$('launchBtn').textContent='إعادة المحاولة';status('تعذر بدء الواقع المعزز',e.message||'تحقق من دعم الهاتف وإذن الكاميرا.');$('readyText').textContent='راجع الصلاحيات';return;}state.sessionStarting=false;}
+function onSessionEnd(){releaseLandscapeLock();stopVoice();if(state.hitSource){try{state.hitSource.cancel();}catch(e){}}state.hitSource=null;state.anchor=null;state.session=null;state.refSpace=null;state.viewerSpace=null;resetPlacement();state.aimHit=null;state.aimTarget=false;state.aimAudioItem=null;state.currentRay=null;state.filteredRay=null;state.lastAimFilterAt=0;state.aimCandidateCount=0;state.settingsCandidateCount=0;state.audioCandidateCount=0;state.pulse=null;document.body.classList.remove('ar-active','dom-overlay-active');state.domOverlayActive=false;$('micARPermission').classList.remove('show');$('arNotice').style.display='none';$('readyText').textContent='جاهز لجولة جديدة';$('launchBtn').disabled=false;$('launchBtn').textContent='🎯 ابدأ اللعب';}
+function endAR(){if(state.session){try{state.session.end();}catch(e){onSessionEnd();}}else onSessionEnd();}
+function setupGestures(){
+ let lastTap=0,tapTimer=0;
+ canvas.addEventListener('pointerdown',e=>{
+  if(!state.session)return;
+  if(state.placing&&state.lastHit)return;
+  if(state.launcherPlacing&&state.launcherLastHit)return;
+  if(state.difficulty==='hard'&&state.launcherPlaced&&!state.gameOver&&!state.ballFlight){
+   const p=state.ballScreen;
+   if(!p){showARNotice('وجّه الكاميرا حتى تظهر الكرة ثم المسها واسحب للخلف',1500);return;}
+   const radius=Math.max(38,Math.min(66,Math.min(canvas.clientWidth,canvas.clientHeight)*.09));
+   if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>radius){showARNotice('المس الكرة الظاهرة بإصبعك ثم اسحب للخلف',1500);return;}
+   state.pointerDrag={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,power:0};
+   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+   playSfx('lock');showARNotice('اسحب الكرة للخلف ثم ارفع إصبعك للرمي',1100);e.preventDefault();return;
+  }
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(!state.pointerDrag||e.pointerId!==state.pointerDrag.pointerId)return;
+  const dx=e.clientX-state.pointerDrag.startX,dy=e.clientY-state.pointerDrag.startY;
+  const dist=Math.hypot(dx,dy);state.pointerDrag.lastX=e.clientX;state.pointerDrag.lastY=e.clientY;
+  state.pointerDrag.power=Math.max(0,Math.min(1,dist/125));state.ballPull=state.pointerDrag.power;
+  e.preventDefault();
+ });
+ canvas.addEventListener('pointerup',e=>{
+  const now=Date.now();if(!state.session)return;
+  if(state.placing&&state.lastHit){state.confirmPlace=true;playSfx('place');return;}
+  if(state.launcherPlacing&&state.launcherLastHit){state.confirmLauncher=true;playSfx('place');return;}
+  if(state.pointerDrag&&e.pointerId===state.pointerDrag.pointerId){
+   const power=state.pointerDrag.power;state.pointerDrag=null;
+   if(power>.10){startShot(Math.max(.18,power));return;}
+   state.ballPull=0;showARNotice('اسحب الكرة مسافة أكبر ثم ارفع إصبعك',1100);return;
+  }
+  if(state.settingsHit!==null){activateSettingsItem(state.settingsHit);return;}
+  if(state.soundPanel&&state.aimAudioItem!==null){activateSoundItem(state.aimAudioItem);return;}
+  if(state.placed&&state.aimTarget){
+   if(now-lastTap<340){clearTimeout(tapTimer);tapTimer=0;lastTap=0;startShot();}
+   else{lastTap=now;clearTimeout(tapTimer);tapTimer=setTimeout(()=>{if(state.placed&&state.aimTarget)toggleSoundPanel();lastTap=0;},350);}
+  }
+ });
+ canvas.addEventListener('pointercancel',e=>{if(state.pointerDrag&&e.pointerId===state.pointerDrag.pointerId){state.pointerDrag=null;state.ballPull=0;}});
+}
+async function checkSupport(){
+ $('launchBtn').disabled=false;$('launchBtn').textContent='🎯 ابدأ اللعب';
+ if(!window.isSecureContext){status('HTTPS مطلوب','افتح رابطاً يبدأ بـ https:// حتى تعمل الكاميرا والواقع المعزز.',false);return;}
+ if(!navigator.xr){status('المتصفح لا يعلن دعم AR','زر بدء اللعب متاح. إذا لم يتوفر WebXR immersive-ar فلن يعمل تثبيت الهدف في المكان.',false);$('readyText').textContent='AR غير مؤكد';$('launchBtn').disabled=false;$('launchBtn').textContent='🎯 محاولة بدء اللعب';return;}
+ try{const ok=await Promise.race([navigator.xr.isSessionSupported('immersive-ar'),new Promise((_,r)=>setTimeout(()=>r(new Error('انتهت مهلة الفحص')),4500))]);status(ok?'محرك VIAR جاهز':'دعم AR غير مؤكد','زر بدء اللعب متاح للمحاولة. يلزم Chrome على Android وخدمات Google للواقع المعزز.',ok);$('readyText').textContent=ok?'AR جاهز':'جرّب AR';}
+ catch(e){status('تعذر تأكيد دعم AR','زر بدء اللعب متاح للمحاولة؛ سيظهر سبب التعذر إذا رفض المتصفح الجلسة.',false);$('readyText').textContent='جاهز للمحاولة';}
+ $('launchBtn').disabled=false;$('launchBtn').textContent='🎯 ابدأ اللعب';
+}
+function onError(e){console.error(e);if(!state.session){status('تعذر تجهيز اللعبة',e?.message||'تحقق من WebGL2 ثم أعد تحميل الصفحة.');$('launchBtn').disabled=false;$('launchBtn').textContent='إعادة المحاولة';}}
+window.addEventListener('error',onError);window.addEventListener('unhandledrejection',e=>onError(e.reason));canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();status('توقف محرك الرسوميات','فُقد سياق WebGL. أوقف التجربة وأعد فتح الصفحة.');if(state.session){try{state.session.end();}catch(_){}}});
+$('homeExit').addEventListener('click',()=>{stopVoice();endAR();window.location.href='index.html';});
+$('launchBtn').addEventListener('click',()=>{ensureAudio();startAR();},{passive:true});$('micPermissionBtn').addEventListener('click',requestMicrophonePermission);$('micARPermissionBtn').addEventListener('click',requestMicrophonePermission);refreshMicPermission();const difficultySelect=$('difficultySelect');if(difficultySelect){difficultySelect.value=state.difficulty;difficultySelect.addEventListener('change',e=>setDifficulty(e.target.value));}try{initGL();setupGestures();setProgress(100);status('محرك الرسوميات جاهز','اضغط بدء اللعب. السهل والمتوسط بالمؤشر فقط، والصعب يستخدم المقلاع والكرة.',true);checkSupport();}catch(e){onError(e);}
+window.addEventListener('pagehide',()=>{stopVoice();if(state.session){try{state.session.end();}catch(e){}}});
+window.addEventListener('orientationchange',()=>{if(state.session){requestLandscapeLock().then(ok=>{if(!ok&&window.matchMedia&&window.matchMedia('(orientation: portrait)').matches)showARNotice('أدر الهاتف إلى الوضع الأفقي',1800);});}});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(e=>console.debug('SW update skipped',e)));}
+})();
+</script>
+</body></html>

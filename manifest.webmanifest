@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "VIAR — ألعاب الواقع المعزز",
+  "short_name": "VIAR",
+  "description": "تطبيق VIAR يحتوي على لعبتي Target Arena وBottle Arena",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#06100c",
+  "theme_color": "#06100c",
+  "icons": [
+    { "src": "./assets/viar-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/viar-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
