@@ -276,7 +276,7 @@ function drawWinBanner(now=performance.now()){
  ctx.fillStyle=panel;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(44,48,w-88,h-96,54);else ctx.rect(44,48,w-88,h-96);ctx.fill();
  ctx.strokeStyle='#fff4';ctx.lineWidth=7;ctx.stroke();
  ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';
- const winnerText=(state.winner||'عمار')+' كسب';ctx.shadowColor='#ffe66d';ctx.shadowBlur=28;ctx.lineWidth=8;ctx.strokeStyle='#112335';const winnerSize=Math.min(112,900*112/Math.max(900,ctx.measureText(winnerText).width));ctx.font='900 '+winnerSize+'px system-ui, "Segoe UI", sans-serif';ctx.strokeText(winnerText,w/2,230);
+ const winnerText=(state.winner||'عمار')+' كسب';ctx.shadowColor='#ffe66d';ctx.shadowBlur=28;ctx.lineWidth=8;ctx.strokeStyle='#112335';ctx.font='900 112px system-ui, "Segoe UI", sans-serif';const winnerSize=Math.min(112,900*112/Math.max(1,ctx.measureText(winnerText).width));ctx.font='900 '+winnerSize+'px system-ui, "Segoe UI", sans-serif';ctx.strokeText(winnerText,w/2,230);
  const text=ctx.createLinearGradient(w*.25,0,w*.75,0);text.addColorStop(0,'#ffe66d');text.addColorStop(.48,'#ffffff');text.addColorStop(1,'#80ffe1');ctx.fillStyle=text;ctx.fillText(winnerText,w/2,230);
  ctx.shadowBlur=0;ctx.fillStyle='#e9fff9';ctx.font='800 42px system-ui, "Segoe UI", sans-serif';ctx.fillText('مبروك! جولة جديدة بعد لحظات',w/2,332);
 }
