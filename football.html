@@ -248,7 +248,7 @@ async function startAR(){
  catch(e){arStarting=false;speak('تعذر فتح الكاميرا. تحقق من أذونات المتصفح.');return;}
  try{
   const [xrSession]=await Promise.all([sessionPromise,requestMic().catch(e=>{console.warn('Mic permission:',e);return false;})]);session=xrSession;
-  session.addEventListener('end',()=>{session=null;referenceSpace=null;viewerSpace=null;hitSource=null;stopVoice();renderer.setAnimationLoop(null);entry.classList.remove('hidden');mode='entry';clearTimeout(returnTimer);});
+  session.addEventListener('end',()=>{session=null;referenceSpace=null;viewerSpace=null;hitSource=null;stopVoice();renderer.setAnimationLoop(null);entry.classList.remove('hidden');mode='entry';clearTimeout(returnTimer);if(goalRoot){scene.remove(goalRoot);goalRoot=null;}if(spotRoot){scene.remove(spotRoot);spotRoot=null;}keeper=null;lastFloorHit=null;state.spotPosition=null;state.goalPose=null;ball.visible=false;shots=0;goals=0;saves=0;aimSide=0;aimHeight=1.08;});
   await renderer.xr.setSession(session);referenceSpace=renderer.xr.getReferenceSpace()||await session.requestReferenceSpace('local');viewerSpace=await session.requestReferenceSpace('viewer');
   try{hitSource=await session.requestHitTestSource({space:viewerSpace,entityTypes:['plane']});}catch(e){hitSource=await session.requestHitTestSource({space:viewerSpace});}
   entry.classList.add('hidden');mode='waiting';goalGhost.visible=false;spotGhost.visible=false;ball.visible=false;startVoice();renderer.setAnimationLoop(renderFrame);speak('الكاميرا جاهزة. قل ابدأ لتحديد مكان المرمى.');
