@@ -49,13 +49,13 @@ body.ar-active .panel #mode{display:none}
 <div id="help"><div class="card"><h1>VIAR Bottle Arena</h1><p>لعبة إسقاط الزجاجات بالواقع المعزز. ضع الطاولتين بالتتابع، ثم التقط الكرة بضم الإبهام والسبابة إن كان جهازك يدعم تتبع اليد.</p><ol><li>اضغط «ابدأ» ووجّه الكاميرا إلى سطح مستوٍ.</li><li>حرّك الطاولة الشفافة حتى المكان المناسب ثم قل «ثبّت».</li><li>ستظهر طاولة الكرات وحدها؛ وجّهها للمكان المناسب وقل «ثبّت».</li><li>ابدأ الجولة. لكل لاعب 5 كرات، والدور يتبادل بين اللاعبين.</li><li>قرّب يدك من الكرة واضمم الإبهام والسبابة لالتقاطها، ثم افتحهما لرميها.</li></ol><b style="color:var(--gold)">الأوامر الصوتية</b><ul><li>ابدأ — بدء وضع الطاولات أو الجولة.</li><li>ثبّت — تثبيت الطاولة الحالية.</li><li>النتيجة — عرض النتيجة.</li><li>التالي — إنهاء دور اللاعب الحالي والانتقال.</li><li>إعادة الجولة — طلب إعادة الجولة، ثم قل نعم أو لا.</li><li>نعم / لا — تأكيد أو إلغاء إعادة الجولة.</li><li>إعادة المكان — إعادة وضع الطاولتين في مكان جديد.</li><li>رجوع — الرجوع لاختيار اللعبة، ويعمل من زر الرجوع أيضًا.</li></ul><p class="small">ملاحظة: تتبع اليد يحتاج متصفحًا وجهازًا يدعمان WebXR Hand Tracking. إذا لم يظهر الدعم، ستعمل المشاهد والمعاينة، لكن التقاط الكرة باليد لن يكون متاحًا. يلزم HTTPS.</p><div class="buttons"><button class="primary" id="closeHelp">ابدأ اللعبة وفعّل الأوامر الصوتية</button></div></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const $=id=>document.getElementById(id);let renderer,scene,camera,session,refSpace,hitSource,reticle,stage=0,ghost=null,bottleTable=null,ballTable=null,bottles=[],balls=[],scores=[0,0],turn=0,throws=[5,5],held=null,lastHand=null,confirmReset=false,voiceRec=null,voiceEnabled=false,voiceRestartTimer=0,animId;
+const $=id=>document.getElementById(id);let renderer,scene,camera,session,refSpace,hitSource,reticle,stage=0,ghost=null,bottleTable=null,ballTable=null,bottles=[],balls=[],scores=[0,0],turn=0,throws=[5,5],held=null,lastHand=null,lastHandTime=0,handVelocity=null,handTrackingAvailable=false,confirmReset=false,voiceRec=null,voiceEnabled=false,voiceRestartTimer=0,animId;
 const mat=(c,rough=.6,metal=0,transparent=false,opacity=1)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal,transparent,opacity});
 const gold=mat('#d8b45c',.35,.55),wood=mat('#65452b'),glass=mat('#e9f4ee',.18,.05,true,.32),red=mat('#c52c38',.24,.15),white=mat('#f5f1e7',.25),ballMat=mat('#f0d58a',.25,.35),dark=mat('#17231e');
 function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2800)}
 function showResetConfirm(){confirmReset=true;$('resetConfirm').classList.add('show');}
 function hideResetConfirm(){confirmReset=false;$('resetConfirm').classList.remove('show');}
-function goBack(){stopVoice();if(session){try{session.end()}catch(e){}}location.href='index.html';}
+function goBack(){stopVoice();if(session){try{session.end()}catch(e){}}if(history.length>1){history.back();}else{location.replace('./index.html');}}
 function say(t){if('speechSynthesis'in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='ar-EG';speechSynthesis.speak(u)}}
 function status(t,h){$('stage').textContent=t;$('hint').textContent=h}
 function updateScore(){$('score').textContent=`اللاعب 1: ${scores[0]}　|　اللاعب 2: ${scores[1]}　|　الدور: ${turn+1}　|　كراتك: ${throws[turn]}`}
@@ -116,6 +116,7 @@ async function startAR(){
     });
 
     session=await sessionPromise;
+    handTrackingAvailable=!!(session.enabledFeatures&&session.enabledFeatures.has('hand-tracking'));
     document.body.classList.add('ar-active');
 
     session.addEventListener('end',()=>{
@@ -146,7 +147,7 @@ async function startAR(){
       :'حالة التتبع: AR يعمل — تتبع اليد غير مدعوم هنا';
 
     startVoice();
-    status('وجّه الكاميرا إلى سطح','عندما يظهر المجسم الشفاف، حرّكه ثم قل ثبّت');
+    status('وجّه الكاميرا إلى سطح',handTrackingAvailable?'عندما يظهر المجسم الشفاف، حرّكه ثم قل ثبّت. بعد التثبيت التقط الكرة بضم الإبهام والسبابة.':'عندما يظهر المجسم الشفاف، حرّكه ثم قل ثبّت. بعد تثبيت الطاولتين المس الشاشة لإلقاء الكرة.');
     renderer.setAnimationLoop(render);
     say(handReady
       ?'تم السماح بالكاميرا والميكروفون. وجّه الكاميرا إلى سطح مستو ثم قل ثبت'
@@ -173,7 +174,7 @@ async function startAR(){
 function confirmPlacement(){if(!ghost||!reticle.visible){toast('وجّه الكاميرا إلى سطح حتى يظهر المجسم أولًا');return}let placed=ghost.clone(true);placed.position.copy(ghost.position);placed.quaternion.copy(ghost.quaternion);placed.scale.copy(ghost.scale);scene.add(placed);if(stage===1){bottleTable=placed;createBottles();stage=2;makeGhost('balls');status('طاولة الكرات','حرّك الطاولة الشفافة الثانية ثم قل ثبّت');say('تم تثبيت طاولة الزجاجات. الآن ضع طاولة الكرات وقل ثبت');}else if(stage===2){ballTable=placed;createBalls();stage=3;document.body.classList.add('bottle-ready');if(ghost){scene.remove(ghost);ghost=null}status('الطاولتان جاهزتان','قل «ابدأ» لبدء الجولة. المؤشر في منتصف الشاشة لتوجيه النظر.');say('تم تثبيت الطاولتين. ابدأ الجولة');$('start').textContent='ابدأ الجولة';}}
 function createBottles(){bottles=[];let base=bottleTable.position.clone();for(let i=0;i<6;i++){let b=makeBottle();b.position.set(base.x+((i%3)-1)*.16,base.y+.87,base.z+(Math.floor(i/3)-.5)*.14);scene.add(b);bottles.push(b)}}
 function createBalls(){balls=[];let p=ballTable.position;for(let i=0;i<10;i++){let b=makeBall();b.position.set(p.x-.13+(i%5)*.065,p.y+.89,p.z+.02);b.userData.owner=i<5?0:1;scene.add(b);balls.push(b)}}
-function startRound(){turn=0;throws=[5,5];scores=[0,0];for(let b of bottles){b.userData.hit=false;b.rotation.set(0,0,0);b.position.y=bottleTable.position.y+.87}for(let b of balls){b.visible=true;b.userData.active=true;b.position.y=ballTable.position.y+.89;b.userData.velocity.set(0,0,0)}updateScore();status('دور اللاعب 1','ضم الإبهام والسبابة قرب الكرة لالتقاطها، وافتحهما للرمي.');say('دور اللاعب الأول')}
+function startRound(){turn=0;throws=[5,5];scores=[0,0];lastHand=null;lastHandTime=0;handVelocity=new THREE.Vector3();for(let b of bottles){b.userData.hit=false;b.rotation.set(0,0,0);b.position.y=bottleTable.position.y+.87}for(let b of balls){b.visible=true;b.userData.active=true;b.position.y=ballTable.position.y+.89;b.userData.velocity.set(0,0,0)}updateScore();status('دور اللاعب 1','ضم الإبهام والسبابة قرب الكرة لالتقاطها، وافتحهما للرمي.');say('دور اللاعب الأول')}
 function nextTurn(){if(held){held=null}turn=1-turn;updateScore();status('دور اللاعب '+(turn+1),'التقط كرة اللاعب الحالي بضم الإبهام والسبابة ثم افتحهما للرمي.');say('دور اللاعب '+(turn+1))}
 function resetAsk(){showResetConfirm();say('هل تريد إعادة الجولة؟ قل نعم للتأكيد أو لا للإلغاء')}
 function clearPlacedArena(){
@@ -294,37 +295,108 @@ function updateHands(frame){
     const p1=new THREE.Vector3(tipPose.transform.position.x,tipPose.transform.position.y,tipPose.transform.position.z);
     const p2=new THREE.Vector3(thumbPose.transform.position.x,thumbPose.transform.position.y,thumbPose.transform.position.z);
     const pinch=p1.distanceTo(p2)<.035;
+    const now=performance.now();
 
     if(pinch&&!held){
       let nearest=null,dist=.18;
-      for(const b of balls){
-        if(!b.visible||!b.userData.active||b.userData.owner!==turn)continue;
-        const d=b.position.distanceTo(p1);
-        if(d<dist){dist=d;nearest=b;}
+      for(const ball of balls){
+        if(!ball.visible||!ball.userData.active||ball.userData.owner!==turn)continue;
+        const d=ball.position.distanceTo(p1);
+        if(d<dist){dist=d;nearest=ball;}
       }
-      if(nearest){held=nearest;lastHand=p1.clone();toast('تم التقاط الكرة');}
+      if(nearest){
+        held=nearest;lastHand=p1.clone();lastHandTime=now;
+        if(!handVelocity)handVelocity=new THREE.Vector3();
+        handVelocity.set(0,0,0);
+        toast('تم التقاط الكرة');
+      }
     }else if(pinch&&held){
-      // Keep the virtual ball on the camera-facing side of the hand,
-      // not behind the palm. The small lift also separates it from the fingers.
+      const seconds=Math.max(.001,(now-lastHandTime)/1000);
+      const instantVelocity=p1.clone().sub(lastHand).multiplyScalar(1/seconds);
+      if(!handVelocity)handVelocity=new THREE.Vector3();
+      handVelocity.lerp(instantVelocity,.55);
       const towardViewer=viewerPosition?viewerPosition.clone().sub(p1):new THREE.Vector3(0,0,1);
       if(towardViewer.lengthSq()<.0001)towardViewer.set(0,0,1);
       towardViewer.normalize();
       held.position.copy(p1).addScaledVector(towardViewer,.13).add(new THREE.Vector3(0,.045,0));
-      if(lastHand)lastHand.copy(p1);
+      lastHand.copy(p1);lastHandTime=now;
     }else if(!pinch&&held){
-      const velocity=lastHand?p1.clone().sub(lastHand).multiplyScalar(13):new THREE.Vector3(0,1,-2);
-      velocity.clampLength(0,4);
+      const velocity=handVelocity?handVelocity.clone().multiplyScalar(1.65):new THREE.Vector3();
+      if(velocity.length()<.45){
+        velocity.set(bottleTable.position.x-held.position.x,1.15,bottleTable.position.z-held.position.z).normalize().multiplyScalar(2.8);
+        velocity.y+=.65;
+      }
+      velocity.clampLength(0,5);
       held.userData.velocity.copy(velocity);
       held.userData.active=false;
-      held=null;lastHand=null;
+      held=null;lastHand=null;lastHandTime=0;
+      if(handVelocity)handVelocity.set(0,0,0);
       throws[turn]=Math.max(0,throws[turn]-1);updateScore();
       toast('تم رمي الكرة');say('تم الرمي');
       if(throws[turn]===0)setTimeout(nextTurn,1200);
     }
   }
 }
-function physics(dt){for(let b of balls){if(!b.visible||b===held)continue;let v=b.userData.velocity;if(v.lengthSq()<.00001)continue;v.y-=9.8*dt;b.position.addScaledVector(v,dt);if(b.position.y<.9){b.position.y=.9;v.y*=-.28;v.x*=.82;v.z*=.82;if(v.length()<.35)v.set(0,0,0)}for(let bottle of bottles){if(bottle.userData.hit)continue;if(b.position.distanceTo(bottle.position)<.115&&v.length()>.35){bottle.userData.hit=true;bottle.userData.spin=1.4;bottle.userData.velocity.copy(v).multiplyScalar(.12);scores[turn]+=10;updateScore();soundHit();toast('إصابة! +10 نقاط');}}}for(let b of bottles){if(b.userData.hit){b.rotation.z+=b.userData.spin*dt;b.userData.spin*=.985;b.position.y-=.08*dt}}}
+
+// بديل اللمس للأجهزة التي لا تدعم تتبع اليد.
+function throwBallByTouch(clientX,clientY){
+  if(stage!==3||!session||held)return;
+  const ball=balls.find(item=>item.visible&&item.userData.active&&item.userData.owner===turn);
+  if(!ball){toast('لا توجد كرات متبقية لهذا اللاعب');return;}
+
+  const xrCamera=renderer.xr.getCamera(camera);
+  const activeCamera=(xrCamera.cameras&&xrCamera.cameras.length)?xrCamera.cameras[0]:xrCamera;
+  const rect=$('scene').getBoundingClientRect();
+  const ndc=new THREE.Vector2(
+    ((clientX-rect.left)/rect.width)*2-1,
+    1-((clientY-rect.top)/rect.height)*2
+  );
+  const raycaster=new THREE.Raycaster();
+  raycaster.setFromCamera(ndc,activeCamera);
+
+  const start=ball.position.clone();
+  const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-(bottleTable.position.y+.86));
+  const point=new THREE.Vector3();
+  let direction;
+  if(raycaster.ray.intersectPlane(plane,point))direction=point.sub(start).normalize();
+  else direction=raycaster.ray.direction.clone().normalize();
+  direction.y+=.55;direction.normalize();
+
+  ball.userData.velocity.copy(direction).multiplyScalar(3.8);
+  ball.userData.active=false;
+  throws[turn]=Math.max(0,throws[turn]-1);updateScore();
+  toast('تم إطلاق الكرة باللمس');say('تم رمي الكرة');
+  if(throws[turn]===0)setTimeout(nextTurn,1200);
+}
+function physics(dt){
+  for(const ball of balls){
+    if(!ball.visible||ball===held)continue;
+    const velocity=ball.userData.velocity;
+    if(velocity.lengthSq()<.00001)continue;
+    velocity.y-=9.8*dt;
+    ball.position.addScaledVector(velocity,dt);
+    if(ball.position.y<.9){
+      ball.position.y=.9;velocity.y*=-.22;velocity.x*=.78;velocity.z*=.78;
+      if(velocity.length()<.24)velocity.set(0,0,0);
+    }
+    for(const bottle of bottles){
+      if(bottle.userData.hit)continue;
+      if(ball.position.distanceTo(bottle.position)<.14&&velocity.length()>.28){
+        bottle.userData.hit=true;bottle.userData.spin=1.4;
+        bottle.userData.velocity.copy(velocity).multiplyScalar(.12);
+        scores[ball.userData.owner]+=10;updateScore();soundHit();toast('إصابة! +10 نقاط');
+      }
+    }
+  }
+  for(const bottle of bottles){
+    if(bottle.userData.hit){
+      bottle.rotation.z+=bottle.userData.spin*dt;
+      bottle.userData.spin*=.985;bottle.position.y-=.08*dt;
+    }
+  }
+}
 function render(t,frame){let dt=Math.min(.04,(t-(render.last||t))/1000);render.last=t;if(frame&&hitSource&&reticle){let hits=frame.getHitTestResults(hitSource);if(hits.length){let pose=hits[0].getPose(refSpace);reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix);if(ghost){ghost.position.setFromMatrixPosition(reticle.matrix);ghost.quaternion.setFromRotationMatrix(new THREE.Matrix4().extractRotation(reticle.matrix));}}else reticle.visible=false}updateHands(frame);physics(dt);renderer.render(scene,camera)}
 function init(){scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.01,30);renderer=new THREE.WebGLRenderer({canvas:$('scene'),alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;scene.add(new THREE.HemisphereLight(0xffffff,0x35443b,1.6));let light=new THREE.DirectionalLight(0xffffff,2);light.position.set(1,3,2);scene.add(light);reticle=new THREE.Mesh(new THREE.RingGeometry(.08,.105,32),new THREE.MeshBasicMaterial({color:0xe5c46b,side:THREE.DoubleSide}));reticle.rotation.x=-Math.PI/2;reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});renderer.setAnimationLoop(()=>renderer.render(scene,camera));}
 $('homeExit').onclick=goBack;$('start').onclick=()=>{if(stage===0){stage=1;makeGhost('bottle');startAR()}else if(stage===3)startRound();else if(stage===1||stage===2)toast('وجّه الكاميرا للمكان ثم قل ثبّت')};$('voice').onclick=()=>{$('voice').dataset.on==='1'?stopVoice():startVoice()};$('rules').onclick=()=>$('help').style.display='grid';$('closeHelp').onclick=()=>{$('help').style.display='none';if(stage===0){stage=1;makeGhost('bottle')}startAR()};$('scoreBtn').onclick=()=>toast(`النتيجة: اللاعب الأول ${scores[0]} — اللاعب الثاني ${scores[1]}`);init();
+$('scene').addEventListener('pointerup',event=>{if(stage===3&&!handTrackingAvailable)throwBallByTouch(event.clientX,event.clientY);});
 </script></body></html>
