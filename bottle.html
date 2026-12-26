@@ -99,6 +99,7 @@ button:hover{filter:brightness(1.1);box-shadow:0 8px 22px #e5c46b22}
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id);let renderer,scene,camera,session,refSpace,hitSource,reticle,stage=0,ghost=null,bottleTable=null,ballTable=null,bottles=[],balls=[],scores=[0,0],turn=0,throws=[5,5],held=null,lastHand=null,lastHandTime=0,handVelocity=null,handTrackingAvailable=false,confirmReset=false,voiceRec=null,voiceEnabled=false,voiceRestartTimer=0,animId;
+let bottleInterimTimer=0,bottleInterimCommand='',lastBottleVoiceAction='',lastBottleVoiceAt=0;
 const mat=(c,rough=.6,metal=0,transparent=false,opacity=1)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal,transparent,opacity});
 const gold=mat('#d8b45c',.35,.55),wood=mat('#65452b'),glass=mat('#e9f4ee',.18,.05,true,.32),red=mat('#c52c38',.24,.15),white=mat('#f5f1e7',.25),ballMat=mat('#f0d58a',.25,.35),dark=mat('#17231e');
 function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2800)}
@@ -263,8 +264,35 @@ function beginReposition(){
 }
 function resetRound(){hideResetConfirm();startRound();playCue('reset');toast('بدأت جولة جديدة')}
 function soundHit(){playCue('hit')}
-function processVoice(raw){
-  let t=raw.toLowerCase().replace(/[ًٌٍَُِّْـ]/g,'').replace(/[إأآ]/g,'ا').trim();
+function bottleVoiceActionKey(t){
+ if(confirmReset&&(/^(نعم|ايوه|اه|تمام|موافق|أيوه|اوك|اوكي)$/.test(t)))return 'confirm-yes';
+ if(confirmReset&&(/^(لا|لأ|الغاء|الغي|مش عايز|مش موافق|بلاش)$/.test(t)))return 'confirm-no';
+ if(['الصوتيات','صوتيات','ما الصوتيات','ايه الصوتيات','ما هي الصوتيات','افتح الصوتيات','هات الصوتيات','اعرض الصوتيات','قائمة الصوت','قائمة الصوتيات','افتح قائمة الصوتيات','الاصوات'].some(x=>t.includes(x)))return 'audio-open';
+ if(t.includes('اغلق الصوتيات')||t.includes('اقفل الصوتيات')||t.includes('قفل الصوتيات')||t.includes('اخفي الصوتيات')||t.includes('اقفل لوحة الصوتيات'))return 'audio-close';
+ if(t.includes('رجوع')||t.includes('القائمة')||t==='عودة'||t==='ارجع')return 'back';
+ if(t.includes('اعادة المكان')||t.includes('اعاده المكان')||t.includes('مكان جديد')||t.includes('غير المكان'))return 'reposition';
+ if(t.includes('ابدأ')||t==='ابدا')return 'start';
+ if(t.includes('ثبت')||t.includes('تثبيت'))return 'place';
+ if(t.includes('القواعد'))return 'rules';
+ if(t.includes('النتيجة'))return 'score';
+ if(t.includes('التالي'))return 'next';
+ if(t.includes('اعادة')||t.includes('إعادة'))return 'reset';
+ return '';
+}
+function bottleInterimCandidate(raw){
+ const t=raw.toLowerCase().replace(/[ًٌٍَُِّْـ]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').trim();
+ if(bottleVoiceActionKey(t))return t;
+ const m=t.match(/^(ابدأ|ابدا|ثبت|تثبيت|التالي|النتيجة|رجوع|ارجع|القواعد|اعادة|اعاده)(?:\s|$)/);
+ return m?m[1]:'';
+}
+function queueBottleInterim(raw){
+ const candidate=bottleInterimCandidate(raw);if(!candidate){clearTimeout(bottleInterimTimer);bottleInterimCommand='';return;}
+ if(candidate===bottleInterimCommand)return;bottleInterimCommand=candidate;clearTimeout(bottleInterimTimer);
+ bottleInterimTimer=setTimeout(()=>{if(bottleInterimCommand===candidate&&voiceEnabled){bottleInterimCommand='';processVoice(candidate,'interim');}},80);
+}
+function processVoice(raw,source='final'){
+  let t=raw.toLowerCase().replace(/[ًٌٍَُِّْـ]/g,'').replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/[،,.!?؟]/g,' ').replace(/\s+/g,' ').trim();
+  const action=bottleVoiceActionKey(t),now=Date.now();if(action&&action===lastBottleVoiceAction&&now-lastBottleVoiceAt<850)return;if(action){lastBottleVoiceAction=action;lastBottleVoiceAt=now;}
   if(['الصوتيات','صوتيات','ما الصوتيات','ايه الصوتيات','ما هي الصوتيات','افتح الصوتيات','هات الصوتيات','اعرض الصوتيات','قائمة الصوت','قائمة الصوتيات','افتح قائمة الصوتيات','الأصوات','الاصوات'].some(phrase=>t.includes(phrase))){toggleAudioGuide(true);return;}
   if(t.includes('اغلق الصوتيات')||t.includes('اقفل الصوتيات')||t.includes('قفل الصوتيات')||t.includes('اخفي الصوتيات')||t.includes('اقفل لوحة الصوتيات')){toggleAudioGuide(false);return;}
   if(t.includes('رجوع')||t.includes('القائمة')||t==='عودة'||t==='ارجع'){
@@ -310,11 +338,14 @@ function launchVoiceRecognition(){
   if(!SR||!voiceEnabled||!session||voiceRec)return;
   let rec;
   try{rec=new SR();}catch(e){scheduleVoiceRestart(650);return;}
-  voiceRec=rec;rec.lang='ar-EG';rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=2;
+  voiceRec=rec;rec.lang='ar-EG';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
   rec.onresult=e=>{
-    const item=e.results[e.results.length-1];
-    const spoken=item&&item[0]?item[0].transcript:'';
-    if(spoken){toast('سمعت: '+spoken);processVoice(spoken);}
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const item=e.results[i],spoken=item&&item[0]?item[0].transcript:'';
+      if(!spoken)continue;
+      if(item.isFinal){clearTimeout(bottleInterimTimer);bottleInterimCommand='';toast('سمعت: '+spoken);processVoice(spoken,'final');}
+      else queueBottleInterim(spoken);
+    }
   };
   rec.onerror=e=>{
     if(e.error==='not-allowed'||e.error==='service-not-allowed'){
@@ -326,7 +357,7 @@ function launchVoiceRecognition(){
   };
   rec.onend=()=>{
     if(voiceRec===rec)voiceRec=null;
-    if(voiceEnabled&&session)scheduleVoiceRestart(320);
+    if(voiceEnabled&&session)scheduleVoiceRestart(130);
   };
   try{rec.start();}
   catch(e){if(voiceRec===rec)voiceRec=null;scheduleVoiceRestart(600);}
@@ -338,7 +369,7 @@ function startVoice(){
   if(!voiceRec)launchVoiceRecognition();
 }
 function stopVoice(){
-  voiceEnabled=false;clearTimeout(voiceRestartTimer);voiceRestartTimer=0;
+  voiceEnabled=false;clearTimeout(voiceRestartTimer);clearTimeout(bottleInterimTimer);bottleInterimTimer=0;bottleInterimCommand='';voiceRestartTimer=0;
   const rec=voiceRec;voiceRec=null;
   if(rec){rec.onend=null;rec.onerror=null;try{rec.abort();}catch(e){try{rec.stop();}catch(_){}}}
   $('voice').dataset.on='0';
