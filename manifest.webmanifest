@@ -2,7 +2,7 @@
   "id": "./",
   "name": "VIAR — ألعاب الواقع المعزز",
   "short_name": "VIAR",
-  "description": "تطبيق VIAR يحتوي على ثلاث ألعاب: Target Arena وBottle Arena وحراس الظل.",
+  "description": "تطبيق VIAR يحتوي على لعبتين: Target Arena وBottle Arena.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./index.html",
