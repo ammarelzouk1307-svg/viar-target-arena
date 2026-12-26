@@ -191,8 +191,15 @@ async function startAR(){
     // If microphone permission is already granted, this check does not open
     // a second prompt. Otherwise the browser asks once and the temporary
     // stream is closed immediately after permission is obtained.
-    status('السماح بالميكروفون','اسمح بالميكروفون لتشغيل أوامر اللعبة الصوتية.');
-    await ensureMicrophonePermission();
+    let microphoneReady=false;
+    try{
+      status('تجهيز الصوت','يمكن تشغيل اللعبة حتى لو لم تسمح بالميكروفون.');
+      await ensureMicrophonePermission();
+      microphoneReady=true;
+    }catch(micError){
+      console.warn('Microphone unavailable; continuing Bottle Arena without voice commands:',micError);
+      toast('اللعبة ستبدأ بدون أوامر صوتية. يمكنك السماح بالميكروفون لاحقًا.');
+    }
 
     renderer.xr.setReferenceSpaceType('local');
     await renderer.xr.setSession(session);
@@ -205,7 +212,7 @@ async function startAR(){
       ?'حالة التتبع: AR يعمل — تتبع اليد متاح'
       :'حالة التتبع: AR يعمل — تتبع اليد غير مدعوم هنا';
 
-    startVoice();
+    if(microphoneReady){startVoice();}else{$('voice').dataset.on='0';}
     status('وجّه الكاميرا إلى سطح',handTrackingAvailable?'عندما يظهر المجسم الشفاف، حرّكه ثم قل ثبّت. بعد التثبيت التقط الكرة بضم الإبهام والسبابة.':'عندما يظهر المجسم الشفاف، حرّكه ثم قل ثبّت. بعد تثبيت الطاولتين المس الشاشة لإلقاء الكرة.');
     renderer.setAnimationLoop(render);
     say(handReady
@@ -227,6 +234,7 @@ async function startAR(){
     }else{
       toast(message);
       status('تعذر بدء اللعبة',message);
+      console.error('Bottle Arena startup failed:',e);
     }
   }
 }
