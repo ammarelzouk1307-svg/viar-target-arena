@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07110f"><title>VIAR Bottle Arena</title>
 <style>
-:root{--gold:#e5c46b;--green:#10a37f;--bg:#07110f}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f3e8;font-family:system-ui,Arial;overflow:hidden}#scene{position:fixed;inset:0;width:100%;height:100%;display:block}.top{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.pill,.panel{background:#06100ddd;border:1px solid #d9bd6570;backdrop-filter:blur(14px);border-radius:16px;padding:10px 14px;box-shadow:0 8px 28px #0007}.pill{font-size:13px}.panel{position:fixed;bottom:14px;left:12px;right:12px;max-width:720px;margin:auto;text-align:center}.title{font-weight:900;color:var(--gold);font-size:19px}.sub{font-size:13px;color:#d5d4c9;margin:5px 0 10px}.buttons{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}button{border:1px solid #d9bd6580;background:linear-gradient(135deg,#183a30,#091b17);color:white;border-radius:12px;padding:11px 16px;font-weight:800;font-size:14px}button.primary{background:linear-gradient(135deg,#e7cb7c,#a97b28);color:#17130a;border:0}button:disabled{opacity:.4}#homeExit{position:fixed;z-index:8;top:66px;left:12px;border:1px solid #d9bd65a0;border-radius:12px;padding:10px 13px;background:#06100dee;color:#f7f3e8;font-weight:900;box-shadow:0 8px 24px #0008;backdrop-filter:blur(12px)}#help{position:fixed;inset:0;background:#020706ed;display:grid;place-items:center;padding:18px;z-index:4}#help .card{max-width:560px;width:100%;max-height:88vh;overflow:auto;background:#0d1d18;border:1px solid #d9bd6570;border-radius:22px;padding:20px}h1{color:var(--gold);margin:0 0 8px}li{margin:7px 0;line-height:1.55}.small{font-size:12px;color:#b8c4bc}#toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);background:#07110fee;border:1px solid var(--gold);border-radius:14px;padding:10px 16px;display:none;z-index:5;text-align:center;max-width:90vw}#mode{font-weight:800;color:#bfe9d6}
+:root{--gold:#e5c46b;--green:#10a37f;--bg:#07110f}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f3e8;font-family:system-ui,Arial;overflow:hidden}#scene{position:fixed;inset:0;width:100%;height:100%;display:block}.top{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.pill,.panel{background:#06100ddd;border:1px solid #d9bd6570;backdrop-filter:blur(14px);border-radius:16px;padding:10px 14px;box-shadow:0 8px 28px #0007}.pill{font-size:13px}.panel{position:fixed;bottom:14px;left:12px;right:12px;max-width:720px;margin:auto;text-align:center}.title{font-weight:900;color:var(--gold);font-size:19px}.sub{font-size:13px;color:#d5d4c9;margin:5px 0 10px}.buttons{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}button{border:1px solid #d9bd6580;background:linear-gradient(135deg,#183a30,#091b17);color:white;border-radius:12px;padding:11px 16px;font-weight:800;font-size:14px}button.primary{background:linear-gradient(135deg,#e7cb7c,#a97b28);color:#17130a;border:0}button:disabled{opacity:.4}#homeExit{position:fixed;z-index:8;top:66px;left:12px;border:1px solid #d9bd65a0;border-radius:12px;padding:10px 13px;background:#06100dee;color:#f7f3e8;font-weight:900;box-shadow:0 8px 24px #0008;backdrop-filter:blur(12px)}#help{position:fixed;inset:0;background:#020706ed;display:grid;place-items:center;padding:18px;z-index:4}#help .card{max-width:560px;width:100%;max-height:88vh;overflow:auto;background:#0d1d18;border:1px solid #d9bd6570;border-radius:22px;padding:20px}h1{color:var(--gold);margin:0 0 8px}li{margin:7px 0;line-height:1.55}.small{font-size:12px;color:#b8c4bc}#toast{position:fixed;top:auto;bottom:calc(112px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#07110fee;border:1px solid var(--gold);border-radius:14px;padding:10px 16px;display:none;z-index:11;text-align:center;max-width:min(90vw,560px);box-shadow:0 10px 35px #0009}#mode{font-weight:800;color:#bfe9d6}
 .buttons{display:none!important}
-#homeExit{display:none!important}
+#homeExit{display:block!important;top:66px;left:12px;z-index:12;cursor:pointer}
 #aimCursor{position:fixed;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);z-index:3;pointer-events:none;display:none;filter:drop-shadow(0 0 8px #10a37f99)}
 #aimCursor:before,#aimCursor:after{content:"";position:absolute;inset:5px;border:1.5px solid #e5c46b;border-radius:50%;opacity:.9}
 #aimCursor:after{inset:19px;border:2px solid #23f0a2;background:#23f0a233;box-shadow:0 0 12px #23f0a2}
@@ -20,6 +20,13 @@ body.ar-active .panel{bottom:12px;padding:8px 12px;background:#06100dbb;border-c
 body.ar-active .panel .title{font-size:15px}
 body.ar-active .panel .sub{font-size:11px;margin:3px 0}
 body.ar-active .panel #mode{display:none}
+#resetConfirm{position:fixed;inset:0;z-index:10;display:none;place-items:center;padding:22px;background:#020706b8;backdrop-filter:blur(7px)}
+#resetConfirm.show{display:grid}
+#resetConfirm .confirm-card{width:min(100%,380px);padding:25px 22px;border-radius:24px;text-align:center;background:linear-gradient(150deg,#142b20,#07130e);border:1px solid #e5c46b99;box-shadow:0 24px 80px #000b}
+#resetConfirm .confirm-icon{width:58px;height:58px;margin:0 auto 14px;border:1px solid #e5c46b80;border-radius:19px;display:grid;place-items:center;color:var(--gold);font-size:34px;background:#e5c46b13}
+#resetConfirm .confirm-title{font-size:19px;color:var(--gold);font-weight:950}
+#resetConfirm .confirm-message{font-size:15px;margin-top:10px}
+#resetConfirm .confirm-hint{font-size:12px;color:#9fb8a9;margin-top:9px}
 #help .card{box-shadow:0 20px 60px #0009}
 #help .card .buttons{display:flex!important}
 </style>
@@ -27,17 +34,28 @@ body.ar-active .panel #mode{display:none}
 <body>
 <canvas id="scene"></canvas>
 <div id="aimCursor" aria-hidden="true"><i class="tick t"></i><i class="tick b"></i><i class="tick l"></i><i class="tick r"></i></div>
-<button id="homeExit" type="button">⌂ القائمة</button>
+<button id="homeExit" type="button">↩ رجوع</button>
 <div class="top"><div class="pill">VIAR <b style="color:var(--gold)">BOTTLE ARENA</b></div><div class="pill" id="score">اللاعب 1: 0　|　اللاعب 2: 0</div></div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="resetConfirm" aria-live="assertive" aria-modal="true" role="dialog">
+  <div class="confirm-card">
+    <div class="confirm-icon">↻</div>
+    <div class="confirm-title">تأكيد إعادة الجولة</div>
+    <div class="confirm-message">هل أنت متأكد من إعادة الجولة؟</div>
+    <div class="confirm-hint">قل «نعم» للتأكيد أو «لا» للإلغاء</div>
+  </div>
+</div>
 <div class="panel"><div class="title" id="stage">جاهز للعب؟</div><div class="sub" id="hint">اضغط ابدأ ثم وجّه الكاميرا إلى سطح مستوٍ.</div><div class="sub" id="mode">حالة التتبع: جارٍ التجهيز</div><div class="buttons"><button class="primary" id="start">ابدأ</button><button id="voice">تشغيل الأوامر الصوتية</button><button id="rules">القواعد</button><button id="scoreBtn">النتيجة</button></div></div>
-<div id="help"><div class="card"><h1>VIAR Bottle Arena</h1><p>لعبة إسقاط الزجاجات بالواقع المعزز. ضع الطاولتين بالتتابع، ثم التقط الكرة بضم الإبهام والسبابة إن كان جهازك يدعم تتبع اليد.</p><ol><li>اضغط «ابدأ» ووجّه الكاميرا إلى سطح مستوٍ.</li><li>حرّك الطاولة الشفافة حتى المكان المناسب ثم قل «ثبّت».</li><li>ستظهر طاولة الكرات وحدها؛ وجّهها للمكان المناسب وقل «ثبّت».</li><li>ابدأ الجولة. لكل لاعب 5 كرات، والدور يتبادل بين اللاعبين.</li><li>قرّب يدك من الكرة واضمم الإبهام والسبابة لالتقاطها، ثم افتحهما لرميها.</li></ol><b style="color:var(--gold)">الأوامر الصوتية</b><ul><li>ابدأ — بدء وضع الطاولات أو الجولة.</li><li>ثبّت — تثبيت الطاولة الحالية.</li><li>النتيجة — عرض النتيجة.</li><li>التالي — إنهاء دور اللاعب الحالي والانتقال.</li><li>إعادة الجولة — طلب إعادة الجولة، ثم قل نعم أو لا.</li><li>نعم / لا — تأكيد أو إلغاء إعادة الجولة.</li><li>القائمة — الرجوع لاختيار اللعبة.</li></ul><p class="small">ملاحظة: تتبع اليد يحتاج متصفحًا وجهازًا يدعمان WebXR Hand Tracking. إذا لم يظهر الدعم، ستعمل المشاهد والمعاينة، لكن التقاط الكرة باليد لن يكون متاحًا. يلزم HTTPS.</p><div class="buttons"><button class="primary" id="closeHelp">ابدأ اللعبة وفعّل الأوامر الصوتية</button></div></div></div>
+<div id="help"><div class="card"><h1>VIAR Bottle Arena</h1><p>لعبة إسقاط الزجاجات بالواقع المعزز. ضع الطاولتين بالتتابع، ثم التقط الكرة بضم الإبهام والسبابة إن كان جهازك يدعم تتبع اليد.</p><ol><li>اضغط «ابدأ» ووجّه الكاميرا إلى سطح مستوٍ.</li><li>حرّك الطاولة الشفافة حتى المكان المناسب ثم قل «ثبّت».</li><li>ستظهر طاولة الكرات وحدها؛ وجّهها للمكان المناسب وقل «ثبّت».</li><li>ابدأ الجولة. لكل لاعب 5 كرات، والدور يتبادل بين اللاعبين.</li><li>قرّب يدك من الكرة واضمم الإبهام والسبابة لالتقاطها، ثم افتحهما لرميها.</li></ol><b style="color:var(--gold)">الأوامر الصوتية</b><ul><li>ابدأ — بدء وضع الطاولات أو الجولة.</li><li>ثبّت — تثبيت الطاولة الحالية.</li><li>النتيجة — عرض النتيجة.</li><li>التالي — إنهاء دور اللاعب الحالي والانتقال.</li><li>إعادة الجولة — طلب إعادة الجولة، ثم قل نعم أو لا.</li><li>نعم / لا — تأكيد أو إلغاء إعادة الجولة.</li><li>إعادة المكان — إعادة وضع الطاولتين في مكان جديد.</li><li>رجوع — الرجوع لاختيار اللعبة، ويعمل من زر الرجوع أيضًا.</li></ul><p class="small">ملاحظة: تتبع اليد يحتاج متصفحًا وجهازًا يدعمان WebXR Hand Tracking. إذا لم يظهر الدعم، ستعمل المشاهد والمعاينة، لكن التقاط الكرة باليد لن يكون متاحًا. يلزم HTTPS.</p><div class="buttons"><button class="primary" id="closeHelp">ابدأ اللعبة وفعّل الأوامر الصوتية</button></div></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const $=id=>document.getElementById(id);let renderer,scene,camera,session,refSpace,hitSource,reticle,stage=0,ghost=null,bottleTable=null,ballTable=null,bottles=[],balls=[],scores=[0,0],turn=0,throws=[5,5],held=null,lastHand=null,confirmReset=false,voiceRec=null,animId;
+const $=id=>document.getElementById(id);let renderer,scene,camera,session,refSpace,hitSource,reticle,stage=0,ghost=null,bottleTable=null,ballTable=null,bottles=[],balls=[],scores=[0,0],turn=0,throws=[5,5],held=null,lastHand=null,confirmReset=false,voiceRec=null,voiceEnabled=false,voiceRestartTimer=0,animId;
 const mat=(c,rough=.6,metal=0,transparent=false,opacity=1)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal,transparent,opacity});
 const gold=mat('#d8b45c',.35,.55),wood=mat('#65452b'),glass=mat('#e9f4ee',.18,.05,true,.32),red=mat('#c52c38',.24,.15),white=mat('#f5f1e7',.25),ballMat=mat('#f0d58a',.25,.35),dark=mat('#17231e');
-function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2600)}
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2800)}
+function showResetConfirm(){confirmReset=true;$('resetConfirm').classList.add('show');}
+function hideResetConfirm(){confirmReset=false;$('resetConfirm').classList.remove('show');}
+function goBack(){stopVoice();if(session){try{session.end()}catch(e){}}location.href='index.html';}
 function say(t){if('speechSynthesis'in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='ar-EG';speechSynthesis.speak(u)}}
 function status(t,h){$('stage').textContent=t;$('hint').textContent=h}
 function updateScore(){$('score').textContent=`اللاعب 1: ${scores[0]}　|　اللاعب 2: ${scores[1]}　|　الدور: ${turn+1}　|　كراتك: ${throws[turn]}`}
@@ -157,15 +175,156 @@ function createBottles(){bottles=[];let base=bottleTable.position.clone();for(le
 function createBalls(){balls=[];let p=ballTable.position;for(let i=0;i<10;i++){let b=makeBall();b.position.set(p.x-.13+(i%5)*.065,p.y+.89,p.z+.02);b.userData.owner=i<5?0:1;scene.add(b);balls.push(b)}}
 function startRound(){turn=0;throws=[5,5];scores=[0,0];for(let b of bottles){b.userData.hit=false;b.rotation.set(0,0,0);b.position.y=bottleTable.position.y+.87}for(let b of balls){b.visible=true;b.userData.active=true;b.position.y=ballTable.position.y+.89;b.userData.velocity.set(0,0,0)}updateScore();status('دور اللاعب 1','ضم الإبهام والسبابة قرب الكرة لالتقاطها، وافتحهما للرمي.');say('دور اللاعب الأول')}
 function nextTurn(){if(held){held=null}turn=1-turn;updateScore();status('دور اللاعب '+(turn+1),'التقط كرة اللاعب الحالي بضم الإبهام والسبابة ثم افتحهما للرمي.');say('دور اللاعب '+(turn+1))}
-function resetAsk(){confirmReset=true;toast('إعادة الجولة؟ قل نعم للتأكيد أو لا للإلغاء');say('هل تريد إعادة الجولة؟ قل نعم أو لا')}
-function resetRound(){confirmReset=false;startRound();toast('بدأت جولة جديدة')}
+function resetAsk(){showResetConfirm();say('هل تريد إعادة الجولة؟ قل نعم للتأكيد أو لا للإلغاء')}
+function clearPlacedArena(){
+  if(ghost){scene.remove(ghost);ghost=null;}
+  if(bottleTable)scene.remove(bottleTable);
+  if(ballTable)scene.remove(ballTable);
+  for(const item of bottles)scene.remove(item);
+  for(const item of balls)scene.remove(item);
+  bottleTable=null;ballTable=null;bottles=[];balls=[];held=null;lastHand=null;
+  scores=[0,0];throws=[5,5];turn=0;updateScore();
+}
+function beginReposition(){
+  hideResetConfirm();
+  clearPlacedArena();
+  stage=1;
+  makeGhost('bottle');
+  status('اختيار مكان جديد','حرّك ظل طاولة الزجاجات إلى المكان الجديد ثم قل «ثبّت». بعدها ستظهر طاولة الكرات.');
+  say('سنغير مكان الطاولتين. اختر مكان طاولة الزجاجات أولاً وقل ثبت');
+}
+function resetRound(){hideResetConfirm();startRound();toast('بدأت جولة جديدة')}
 function soundHit(){try{let a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=180;g.gain.setValueAtTime(.15,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.22);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.23)}catch{}}
-function processVoice(t){t=t.toLowerCase().replace(/[ًٌٍَُِّْـ]/g,'').trim();if(t.includes('القائمة')||t==='رجوع'||t==='عودة'){stopVoice();if(session){try{session.end()}catch(e){}}location.href='index.html';return}if(confirmReset){if(t.includes('نعم')||t.includes('ايوه'))resetRound();else if(t.includes('لا')){confirmReset=false;toast('تم إلغاء الإعادة')}return}if(t.includes('ابدأ')){if(stage===0){stage=1;makeGhost('bottle');startAR()}else if(stage===3)startRound();return}if(t.includes('ثبت')||t.includes('ثبّت')){confirmPlacement();return}if(t.includes('القواعد')){const rules='القواعد: ضع طاولة الزجاجات أولاً وقل ثبّت. بعد ذلك ضع طاولة الكرات وقل ثبّت. لكل لاعب خمس كرات. التقط الكرة بضم الإبهام والسبابة ثم افتحهما للرمي. قل التالي لتغيير الدور، والنتيجة لعرض النقاط، وإعادة الجولة ثم نعم أو لا لإعادة اللعب، والقائمة للرجوع.';toast('سأقرأ لك قواعد اللعبة');say(rules);return}if(t.includes('النتيجة')){toast(`النتيجة: اللاعب الأول ${scores[0]} — اللاعب الثاني ${scores[1]}`);say(`النتيجة اللاعب الأول ${scores[0]} واللاعب الثاني ${scores[1]}`);return}if(t.includes('التالي')){nextTurn();return}if(t.includes('اعادة')||t.includes('إعادة')){resetAsk();return}if(t.includes('نعم')){if(confirmReset)resetRound();return}if(t.includes('لا')){confirmReset=false;toast('تم الإلغاء')}}
-function startVoice(){let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('التعرف على الصوت غير مدعوم في هذا المتصفح');return}voiceRec=new SR();voiceRec.lang='ar-EG';voiceRec.continuous=true;voiceRec.interimResults=false;voiceRec.onresult=e=>{let t=e.results[e.results.length-1][0].transcript;toast('سمعت: '+t);processVoice(t)};voiceRec.onerror=()=>toast('تأكد من السماح باستخدام الميكروفون');voiceRec.onend=()=>{if($('voice').dataset.on==='1')try{voiceRec.start()}catch{}};try{voiceRec.start();$('voice').dataset.on='1';$('voice').textContent='إيقاف الأوامر الصوتية';toast('الأوامر الصوتية تعمل')}catch(e){toast('تعذر تشغيل الميكروفون')}}
-function stopVoice(){if(voiceRec)voiceRec.stop();$('voice').dataset.on='0';$('voice').textContent='تشغيل الأوامر الصوتية'}
-function updateHands(frame){if(!session||!session.inputSources||!frame)return;for(const src of session.inputSources){if(!src.hand)continue;let tip=src.hand.get('index-finger-tip'),thumb=src.hand.get('thumb-tip');if(!tip||!thumb)continue;let tipPose=frame.getJointPose(tip,refSpace),thumbPose=frame.getJointPose(thumb,refSpace);if(!tipPose||!thumbPose)continue;let p1=new THREE.Vector3(tipPose.transform.position.x,tipPose.transform.position.y,tipPose.transform.position.z),p2=new THREE.Vector3(thumbPose.transform.position.x,thumbPose.transform.position.y,thumbPose.transform.position.z);let pinch=p1.distanceTo(p2)<.035;if(pinch&&!held){let nearest=null,dist=.18;for(let b of balls){if(!b.visible||!b.userData.active||b.userData.owner!==turn)continue;let d=b.position.distanceTo(p1);if(d<dist){dist=d;nearest=b}}if(nearest){held=nearest;lastHand=p1.clone();toast('تم التقاط الكرة')}}else if(pinch&&held){held.position.copy(p1).add(new THREE.Vector3(0,0,-.12));if(lastHand)lastHand.copy(p1)}else if(!pinch&&held){let v=lastHand? p1.clone().sub(lastHand).multiplyScalar(13):new THREE.Vector3(0,1,-2);v.clampLength(0,4);held.userData.velocity.copy(v);held.userData.active=false;held=null;lastHand=null;throws[turn]=Math.max(0,throws[turn]-1);updateScore();toast('تم رمي الكرة');say('تم الرمي');if(throws[turn]===0)setTimeout(nextTurn,1200)}}}
+function processVoice(raw){
+  let t=raw.toLowerCase().replace(/[ًٌٍَُِّْـ]/g,'').replace(/[إأآ]/g,'ا').trim();
+  if(t.includes('رجوع')||t.includes('القائمة')||t==='عودة'||t==='ارجع'){
+    goBack();return;
+  }
+  if(confirmReset){
+    if(t.includes('نعم')||t.includes('ايوه')||t==='اه'){
+      resetRound();
+    }else if(t.includes('لا')||t.includes('الغاء')){
+      hideResetConfirm();toast('تم إلغاء إعادة الجولة');
+    }
+    return;
+  }
+  if(t.includes('اعادة المكان')||t.includes('اعاده المكان')||t.includes('مكان جديد')||t.includes('غير المكان')){
+    beginReposition();return;
+  }
+  if(t.includes('ابدأ')||t==='ابدا'){
+    if(stage===0){stage=1;makeGhost('bottle');startAR();}
+    else if(stage===3)startRound();
+    return;
+  }
+  if(t.includes('ثبت')||t.includes('تثبيت')){confirmPlacement();return;}
+  if(t.includes('القواعد')){
+    const rules='القواعد: ضع طاولة الزجاجات أولاً وقل ثبّت. بعدها ضع طاولة الكرات وقل ثبّت. لكل لاعب خمس كرات. ضم الإبهام والسبابة لالتقاط الكرة، وافتحهما للرمي. قل التالي لتغيير الدور، والنتيجة لعرض النقاط، وإعادة الجولة ثم نعم أو لا، وإعادة المكان لإعادة وضع الطاولتين، ورجوع للعودة لقائمة الألعاب.';
+    toast('سأقرأ لك قواعد اللعبة');say(rules);return;
+  }
+  if(t.includes('النتيجة')){
+    toast('النتيجة: اللاعب الأول '+scores[0]+' — اللاعب الثاني '+scores[1]);
+    say('النتيجة اللاعب الأول '+scores[0]+' واللاعب الثاني '+scores[1]);return;
+  }
+  if(t.includes('التالي')){nextTurn();return;}
+  if(t.includes('اعادة')||t.includes('إعادة')){resetAsk();return;}
+}
+function scheduleVoiceRestart(delay=300){
+  clearTimeout(voiceRestartTimer);
+  voiceRestartTimer=setTimeout(()=>{
+    voiceRestartTimer=0;
+    if(voiceEnabled&&session&&!voiceRec)launchVoiceRecognition();
+  },delay);
+}
+function launchVoiceRecognition(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR||!voiceEnabled||!session||voiceRec)return;
+  let rec;
+  try{rec=new SR();}catch(e){scheduleVoiceRestart(650);return;}
+  voiceRec=rec;rec.lang='ar-EG';rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=2;
+  rec.onresult=e=>{
+    const item=e.results[e.results.length-1];
+    const spoken=item&&item[0]?item[0].transcript:'';
+    if(spoken){toast('سمعت: '+spoken);processVoice(spoken);}
+  };
+  rec.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+      voiceEnabled=false;$('voice').dataset.on='0';
+      toast('الميكروفون غير مسموح. افتح أذونات الموقع واسمح بالميكروفون.');
+    }else if(e.error==='audio-capture'){
+      toast('تعذر الوصول للميكروفون؛ سأحاول تشغيله مرة أخرى.');
+    }
+  };
+  rec.onend=()=>{
+    if(voiceRec===rec)voiceRec=null;
+    if(voiceEnabled&&session)scheduleVoiceRestart(320);
+  };
+  try{rec.start();}
+  catch(e){if(voiceRec===rec)voiceRec=null;scheduleVoiceRestart(600);}
+}
+function startVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('التعرف على الصوت غير مدعوم في هذا المتصفح');return;}
+  voiceEnabled=true;$('voice').dataset.on='1';
+  if(!voiceRec)launchVoiceRecognition();
+}
+function stopVoice(){
+  voiceEnabled=false;clearTimeout(voiceRestartTimer);voiceRestartTimer=0;
+  const rec=voiceRec;voiceRec=null;
+  if(rec){rec.onend=null;rec.onerror=null;try{rec.abort();}catch(e){try{rec.stop();}catch(_){}}}
+  $('voice').dataset.on='0';
+}
+function updateHands(frame){
+  if(!session||!session.inputSources||!frame)return;
+  const viewerPose=frame.getViewerPose(refSpace);
+  const viewerPosition=viewerPose?new THREE.Vector3(
+    viewerPose.transform.position.x,
+    viewerPose.transform.position.y,
+    viewerPose.transform.position.z
+  ):null;
+
+  for(const src of session.inputSources){
+    if(!src.hand)continue;
+    const tip=src.hand.get('index-finger-tip');
+    const thumb=src.hand.get('thumb-tip');
+    if(!tip||!thumb)continue;
+    const tipPose=frame.getJointPose(tip,refSpace);
+    const thumbPose=frame.getJointPose(thumb,refSpace);
+    if(!tipPose||!thumbPose)continue;
+
+    const p1=new THREE.Vector3(tipPose.transform.position.x,tipPose.transform.position.y,tipPose.transform.position.z);
+    const p2=new THREE.Vector3(thumbPose.transform.position.x,thumbPose.transform.position.y,thumbPose.transform.position.z);
+    const pinch=p1.distanceTo(p2)<.035;
+
+    if(pinch&&!held){
+      let nearest=null,dist=.18;
+      for(const b of balls){
+        if(!b.visible||!b.userData.active||b.userData.owner!==turn)continue;
+        const d=b.position.distanceTo(p1);
+        if(d<dist){dist=d;nearest=b;}
+      }
+      if(nearest){held=nearest;lastHand=p1.clone();toast('تم التقاط الكرة');}
+    }else if(pinch&&held){
+      // Keep the virtual ball on the camera-facing side of the hand,
+      // not behind the palm. The small lift also separates it from the fingers.
+      const towardViewer=viewerPosition?viewerPosition.clone().sub(p1):new THREE.Vector3(0,0,1);
+      if(towardViewer.lengthSq()<.0001)towardViewer.set(0,0,1);
+      towardViewer.normalize();
+      held.position.copy(p1).addScaledVector(towardViewer,.13).add(new THREE.Vector3(0,.045,0));
+      if(lastHand)lastHand.copy(p1);
+    }else if(!pinch&&held){
+      const velocity=lastHand?p1.clone().sub(lastHand).multiplyScalar(13):new THREE.Vector3(0,1,-2);
+      velocity.clampLength(0,4);
+      held.userData.velocity.copy(velocity);
+      held.userData.active=false;
+      held=null;lastHand=null;
+      throws[turn]=Math.max(0,throws[turn]-1);updateScore();
+      toast('تم رمي الكرة');say('تم الرمي');
+      if(throws[turn]===0)setTimeout(nextTurn,1200);
+    }
+  }
+}
 function physics(dt){for(let b of balls){if(!b.visible||b===held)continue;let v=b.userData.velocity;if(v.lengthSq()<.00001)continue;v.y-=9.8*dt;b.position.addScaledVector(v,dt);if(b.position.y<.9){b.position.y=.9;v.y*=-.28;v.x*=.82;v.z*=.82;if(v.length()<.35)v.set(0,0,0)}for(let bottle of bottles){if(bottle.userData.hit)continue;if(b.position.distanceTo(bottle.position)<.115&&v.length()>.35){bottle.userData.hit=true;bottle.userData.spin=1.4;bottle.userData.velocity.copy(v).multiplyScalar(.12);scores[turn]+=10;updateScore();soundHit();toast('إصابة! +10 نقاط');}}}for(let b of bottles){if(b.userData.hit){b.rotation.z+=b.userData.spin*dt;b.userData.spin*=.985;b.position.y-=.08*dt}}}
 function render(t,frame){let dt=Math.min(.04,(t-(render.last||t))/1000);render.last=t;if(frame&&hitSource&&reticle){let hits=frame.getHitTestResults(hitSource);if(hits.length){let pose=hits[0].getPose(refSpace);reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix);if(ghost){ghost.position.setFromMatrixPosition(reticle.matrix);ghost.quaternion.setFromRotationMatrix(new THREE.Matrix4().extractRotation(reticle.matrix));}}else reticle.visible=false}updateHands(frame);physics(dt);renderer.render(scene,camera)}
 function init(){scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.01,30);renderer=new THREE.WebGLRenderer({canvas:$('scene'),alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;scene.add(new THREE.HemisphereLight(0xffffff,0x35443b,1.6));let light=new THREE.DirectionalLight(0xffffff,2);light.position.set(1,3,2);scene.add(light);reticle=new THREE.Mesh(new THREE.RingGeometry(.08,.105,32),new THREE.MeshBasicMaterial({color:0xe5c46b,side:THREE.DoubleSide}));reticle.rotation.x=-Math.PI/2;reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});renderer.setAnimationLoop(()=>renderer.render(scene,camera));}
-$('homeExit').onclick=()=>{stopVoice();if(session){try{session.end()}catch(e){}}location.href='index.html'};$('start').onclick=()=>{if(stage===0){stage=1;makeGhost('bottle');startAR()}else if(stage===3)startRound();else if(stage===1||stage===2)toast('وجّه الكاميرا للمكان ثم قل ثبّت')};$('voice').onclick=()=>{$('voice').dataset.on==='1'?stopVoice():startVoice()};$('rules').onclick=()=>$('help').style.display='grid';$('closeHelp').onclick=()=>{$('help').style.display='none';if(stage===0){stage=1;makeGhost('bottle')}startAR()};$('scoreBtn').onclick=()=>toast(`النتيجة: اللاعب الأول ${scores[0]} — اللاعب الثاني ${scores[1]}`);init();
+$('homeExit').onclick=goBack;$('start').onclick=()=>{if(stage===0){stage=1;makeGhost('bottle');startAR()}else if(stage===3)startRound();else if(stage===1||stage===2)toast('وجّه الكاميرا للمكان ثم قل ثبّت')};$('voice').onclick=()=>{$('voice').dataset.on==='1'?stopVoice():startVoice()};$('rules').onclick=()=>$('help').style.display='grid';$('closeHelp').onclick=()=>{$('help').style.display='none';if(stage===0){stage=1;makeGhost('bottle')}startAR()};$('scoreBtn').onclick=()=>toast(`النتيجة: اللاعب الأول ${scores[0]} — اللاعب الثاني ${scores[1]}`);init();
 </script></body></html>
