@@ -33,6 +33,28 @@ body{min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto;backgr
 #arNotice{display:none;position:fixed;z-index:30;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:min(92vw,420px);padding:10px 15px;border:1px solid rgba(112,255,184,.55);border-radius:14px;background:rgba(3,18,12,.88);color:#eafff2;font-size:12px;font-weight:800;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.35);pointer-events:none;backdrop-filter:blur(12px)}body.ar-active #arNotice{display:block}
 #homeExit{position:fixed;z-index:1000;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));border:1px solid rgba(89,255,176,.55);border-radius:14px;padding:11px 15px;background:rgba(4,22,15,.94);color:#eafff2;font:900 12px system-ui;box-shadow:0 8px 26px #0008;backdrop-filter:blur(12px);cursor:pointer;touch-action:manipulation}
 #homeExit:active{transform:scale(.97)}
+
+/* VIAR Target Arena motion design */
+@keyframes targetRise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes targetBrandPulse{0%,100%{box-shadow:0 0 0 0 #27f29a00, inset 0 0 18px #27f29a10}50%{box-shadow:0 0 22px #27f29a26,inset 0 0 26px #27f29a20}}
+@keyframes targetOrbit{0%,100%{transform:scale(.94);opacity:.65}50%{transform:scale(1.045);opacity:1}}
+@keyframes targetNoticeIn{from{opacity:0;transform:translate(-50%,-12px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes targetReticlePulse{0%,100%{transform:translate(-50%,-50%) scale(.94);box-shadow:0 0 0 2px #08140e8c,0 0 12px #27f29a24}50%{transform:translate(-50%,-50%) scale(1.06);box-shadow:0 0 0 5px #27f29a18,0 0 24px #27f29a70}}
+.topbar{animation:targetRise .6s both}.brandmark{animation:targetBrandPulse 3.2s ease-in-out infinite}
+.hero{animation:targetRise .72s .08s both}
+.hero .preview span{animation:targetOrbit 3.1s ease-in-out infinite}
+.hero .preview span:nth-child(2){animation-delay:.25s}.hero .preview span:nth-child(3){animation-delay:.5s}.hero .preview span:nth-child(4){animation:targetOrbit 2s ease-in-out infinite}
+.grid>.panel:first-child{animation:targetRise .7s .16s both}
+.grid>.panel:last-child{animation:targetRise .7s .26s both}
+.difficulty-option,.btn,.mic-permission-btn,#homeExit{transition:transform .2s ease,filter .2s ease,box-shadow .25s ease,border-color .25s ease}
+.difficulty-option:hover,.btn:hover,.mic-permission-btn:hover,#homeExit:hover{filter:brightness(1.08);box-shadow:0 8px 24px #27f29a22}
+.difficulty-option:active,.btn:active,.mic-permission-btn:active,#homeExit:active{transform:scale(.975)}
+.status{transition:border-color .25s,background .25s}
+#arNotice{transform:translateX(-50%);transform-origin:top center}
+body.ar-active #arNotice{animation:targetNoticeIn .28s cubic-bezier(.2,.8,.2,1) both}
+#screenReticle{animation:targetReticlePulse 2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
 </style>
 </head>
 <body>
