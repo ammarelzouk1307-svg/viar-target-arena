@@ -43,7 +43,7 @@ h1{margin:0;color:var(--gold);font-size:27px}.desc{color:#c3c7de;line-height:1.9
 <script>
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
-const sprites=new Image();sprites.src='./assets/shadow-sprites.webp';
+const sprites=new Image();sprites.src='./assets/shadow-sprites.svg';
 let W=innerWidth,H=innerHeight,dpr=1,last=0,elapsed=0,spawnClock=0,score=0,shield=5,running=false,paused=false,ended=false;
 let enemies=[],shots=[],bursts=[],aim={x:innerWidth/2,y:innerHeight/2},noticeTimer=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
