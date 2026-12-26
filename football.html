@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#020806">
+<meta name="description" content="VIAR Penalty AR — لعبة ضربات جزاء ثلاثية الأبعاد بالواقع المعزز والتحكم الصوتي.">
+<title>VIAR — Penalty AR</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020806;touch-action:none;font-family:system-ui,"Segoe UI",Arial,sans-serif}
+#arCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#entry{position:fixed;z-index:10;inset:0;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 25%,#155638 0%,#071b12 47%,#020806 100%);color:#f4fff8;text-align:center;touch-action:pan-y}
+#entry.hidden{display:none}.card{width:min(100%,440px);padding:28px 22px;border:1px solid #b4f5d43b;border-radius:28px;background:linear-gradient(145deg,#102b20ed,#06120cef);box-shadow:0 28px 90px #000c}
+.mark{width:106px;height:106px;margin:0 auto 17px;border-radius:28px;display:grid;place-items:center;background:linear-gradient(145deg,#e9f7ed,#8fc7a0);box-shadow:0 14px 42px #56ec9b30}.mark svg{width:84px;height:84px}
+.eyebrow{color:#74f0a9;font-size:9px;font-weight:950;letter-spacing:3px}h1{font-size:clamp(27px,7vw,39px);margin:9px 0 8px}
+p{color:#b8d0c0;font-size:12px;line-height:2;margin:8px 0}.tap{margin-top:20px;padding:14px 16px;border-radius:15px;background:linear-gradient(135deg,#9bffc1,#d8ffe6);color:#062113;font-size:13px;font-weight:1000}.small{font-size:10px;color:#85a695;margin-top:12px}
+@media(orientation:portrait){.card{padding:22px 18px}}
+</style>
+</head>
+<body>
+<canvas id="arCanvas"></canvas>
+<div id="entry"><div class="card">
+ <div class="mark"><svg viewBox="0 0 100 100" fill="none"><path d="M13 84V16h74v68" stroke="#237747" stroke-width="5" stroke-linecap="round"/><path d="M22 84V25h56v59" stroke="#237747" stroke-opacity=".55" stroke-width="2"/><path d="M13 16h74M13 16l6 6M87 16l-6 6" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="67" r="15" fill="#e97825" stroke="#6a3518" stroke-width="2"/><path d="M40 57l10-5 10 6-2 12-9 7-9-6Z" fill="#1d1b18" stroke="#1d1b18" stroke-width="1.5"/></svg></div>
+ <div class="eyebrow">IMMERSIVE REALITY · GAME 04</div><h1>ضربات الجزاء</h1>
+ <p>ملعب ومرمى وحارس ثلاثي الأبعاد في كاميرتك. ثبّت المرمى، ثم اختَر نقطة الجزاء البيضاء، وبعد العد التنازلي سدّد بصوتك أو المس الكرة نفسها.</p>
+ <div class="tap">المس الشاشة لفتح الكاميرا والميكروفون</div><div class="small">تحتاج اللعبة إلى هاتف يدعم WebXR AR ومتصفح Chrome على Android.</div>
+</div></div>
+<script>
+'use strict';
+(async()=>{
+const $=id=>document.getElementById(id),canvas=$('arCanvas'),entry=$('entry');
+let THREE;try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');}
+catch(e){entry.querySelector('.small').textContent='تعذر تحميل محرك 3D. تحقق من الإنترنت ثم أعد فتح اللعبة.';return;}
+let renderer,scene,camera,session,referenceSpace,viewerSpace,hitSource;
+let goalGhost,goalRoot,spotGhost,spotRoot,ball,keeper,recognizer=null;
+let voiceOn=false,voiceRestart=0,arStarting=false,mode='entry',lastFloorHit=null;
+let lastVoiceKey='',lastVoiceAt=0,interimTimer=0,interimRaw='',shots=0,goals=0,saves=0;
+let aimSide=0,aimHeight=1.08,lastFrameTime=0,returnTimer=0,goalImpactAt=0,goalImpactType='';
+let keeperTargetX=0,keeperDiveUntil=0,lastHandContact=0;
+const gravity=new THREE.Vector3(0,-9.81,0),previousBall=new THREE.Vector3();
+const state={spotPosition:null,tracking:false,scored:false,saved:false,shotTime:0,goalPose:null};
+function speak(text){try{if(!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ar-EG';u.rate=1.04;u.pitch=1;speechSynthesis.speak(u);}catch(e){}}
+function norm(s){return String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[،,.!?؟]/g,' ').replace(/\s+/g,' ').trim();}
+function lockLandscape(){try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape-primary').catch(()=>speak('لف الهاتف بالعرض للعب بشكل أفضل'));}catch(e){}}
+function requestMic(){return navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(stream=>{stream.getTracks().forEach(t=>t.stop());return true;}):Promise.reject(new Error('الميكروفون غير متاح'));}
+function matPosition(m){return new THREE.Vector3(m[12],m[13],m[14]);}
+function cameraWorld(){const xrCam=renderer.xr.getCamera(camera),p=new THREE.Vector3(),q=new THREE.Quaternion();xrCam.getWorldPosition(p);xrCam.getWorldQuaternion(q);return {position:p,quaternion:q,camera:xrCam};}
+function faceCameraFrom(p){const c=cameraWorld().position;return Math.atan2(c.x-p.x,c.z-p.z);}
+function mat(color,rough=.6,metal=0,opacity=1){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,transparent:opacity<1,opacity});}
+function rod(parent,a,b,r,material){const s=new THREE.Vector3(...a),e=new THREE.Vector3(...b),d=e.clone().sub(s),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),12),material);m.position.copy(s).add(e).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function buildKeeper(ghost=false){
+ const root=new THREE.Group(),kit=mat(ghost?0x8affc6:0x176d46,.48,.05,ghost?.48:1),shorts=mat(ghost?0x8affc6:0x142c24,.7,0,ghost?.45:1),skin=mat(ghost?0x8affc6:0xc98a62,.7,0,ghost?.45:1),gloves=mat(ghost?0xaaffd4:0xf2eee0,.45,.05,ghost?.5:1),boots=mat(ghost?0x8affc6:0x151a18,.8,0,ghost?.45:1);
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.205,.52,5,12),kit);body.position.y=1.02;body.castShadow=true;root.add(body);
+ const short=new THREE.Mesh(new THREE.BoxGeometry(.42,.24,.27),shorts);short.position.y=.64;root.add(short);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.135,20,16),skin);head.position.y=1.49;head.castShadow=true;root.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.139,18,10,0,Math.PI*2,0,Math.PI*.48),boots);hair.position.set(0,1.53,0);root.add(hair);
+ for(const side of [-1,1]){
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.43,4,9),skin);leg.position.set(side*.12,.31,0);leg.castShadow=true;root.add(leg);
+  const foot=new THREE.Mesh(new THREE.BoxGeometry(.15,.085,.27),boots);foot.position.set(side*.12,.075,.065);root.add(foot);
+  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.068,.38,4,9),kit);arm.position.set(side*.31,1.08,0);arm.rotation.z=-side*.45;arm.castShadow=true;root.add(arm);
+  const glove=new THREE.Mesh(new THREE.SphereGeometry(.105,16,12),gloves);glove.position.set(side*.48,.91,.015);root.add(glove);
+ }
+ const collar=new THREE.Mesh(new THREE.TorusGeometry(.105,.018,7,22),gloves);collar.position.set(0,1.27,0);collar.rotation.x=Math.PI/2;root.add(collar);return root;
+}
+function buildGoal(ghost=false){
+ const root=new THREE.Group(),white=mat(ghost?0x7dffd0:0xf3f5ec,.28,.18,ghost?.42:1),netMat=new THREE.LineBasicMaterial({color:ghost?0x85ffd0:0xd8e6dc,transparent:true,opacity:ghost?.3:.48}),dark=mat(ghost?0x7dffd0:0x263b31,.5,.3,ghost?.28:1);
+ const W=3.05,H=1.92,D=.72;
+ rod(root,[-W/2,0,0],[-W/2,H,0],.045,white);rod(root,[W/2,0,0],[W/2,H,0],.045,white);rod(root,[-W/2,H,0],[W/2,H,0],.05,white);
+ rod(root,[-W/2,0,0],[-W/2,0,-D],.035,dark);rod(root,[W/2,0,0],[W/2,0,-D],.035,dark);
+ rod(root,[-W/2,H,0],[-W/2,H,-D],.03,dark);rod(root,[W/2,H,0],[W/2,H,-D],.03,dark);
+ rod(root,[-W/2,0,-D],[W/2,0,-D],.025,dark);rod(root,[-W/2,H,-D],[W/2,H,-D],.025,dark);
+ const pts=[];
+ for(let x=-W/2;x<=W/2+.001;x+=.18){pts.push(x,0,0,x,H,0,x,0,-D,x,H,-D);}
+ for(let y=0;y<=H+.001;y+=.16){pts.push(-W/2,y,0,W/2,y,0,-W/2,y,-D,W/2,y,-D);}
+ for(let z=0;z>=-D-.001;z-=.14){pts.push(-W/2,0,z,-W/2,H,z,W/2,0,z,W/2,H,z);}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));const lines=new THREE.LineSegments(geo,netMat);root.add(lines);
+ const lower=new THREE.Mesh(new THREE.BoxGeometry(W,.018,.06),dark);lower.position.set(0,.02,0);root.add(lower);
+ const keeperRoot=buildKeeper(ghost);keeperRoot.position.set(0,0,.30);root.add(keeperRoot);
+ root.userData={width:W,height:H,depth:D,keeper:keeperRoot,net:lines,ghost:ghost};return root;
+}
+function buildBall(){
+ const g=new THREE.Group(),r=.115,leather=new THREE.MeshPhysicalMaterial({color:0xe87925,roughness:.8,metalness:0,clearcoat:.12,clearcoatRoughness:.8}),seam=mat(0x211813,.95);
+ const sphere=new THREE.Mesh(new THREE.SphereGeometry(r,40,32),leather);sphere.castShadow=true;sphere.receiveShadow=true;g.add(sphere);
+ for(let i=0;i<3;i++){const tor=new THREE.Mesh(new THREE.TorusGeometry(r*.997,.0035,8,80),seam);tor.rotation.set(i===0?0:Math.PI/2,i===1?Math.PI/2:0,i===2?Math.PI/2:0);g.add(tor);}
+ const band=new THREE.Mesh(new THREE.TorusGeometry(r*.996,.003,8,80,Math.PI*1.1),seam);band.rotation.set(.72,.4,.2);g.add(band);g.userData={radius:r,velocity:new THREE.Vector3(),inFlight:false};return g;
+}
+function buildSpot(){
+ const g=new THREE.Group(),glow=new THREE.Mesh(new THREE.TorusGeometry(.22,.012,8,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.96}));
+ glow.rotation.x=Math.PI/2;glow.position.y=.018;g.add(glow);
+ const dot=new THREE.Mesh(new THREE.CircleGeometry(.105,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.18,side:THREE.DoubleSide}));dot.rotation.x=-Math.PI/2;dot.position.y=.012;g.add(dot);
+ const outer=new THREE.Mesh(new THREE.TorusGeometry(.28,.0035,6,64),new THREE.MeshBasicMaterial({color:0xc8ffe1,transparent:true,opacity:.75}));outer.rotation.x=Math.PI/2;outer.position.y=.02;g.add(outer);return g;
+}
+function setFloorGroup(g,p,yaw){g.position.copy(p);g.rotation.set(0,yaw,0);g.updateMatrixWorld(true);}
+function findFloorHit(frame){
+ if(!frame||!referenceSpace||!hitSource)return null;
+ try{const hits=frame.getHitTestResults(hitSource);let best=null,bestDist=Infinity,cam=cameraWorld().position;
+  for(const hit of hits){const pose=hit.getPose(referenceSpace);if(!pose)continue;const m=pose.transform.matrix;if(Math.abs(m[5])<.68)continue;const p=matPosition(m),d=p.distanceTo(cam);if(d<.35||d>9||d>=bestDist)continue;best={hit,matrix:m,position:p,yaw:faceCameraFrom(p)};bestDist=d;}
+  return best;
+ }catch(e){return null;}
+}
+function updateGhosts(frame){
+ if(mode!=='goalSearch'&&mode!=='spotSearch')return;const c=findFloorHit(frame);lastFloorHit=c;state.tracking=!!c;
+ if(mode==='goalSearch'){goalGhost.visible=!!c;if(c)setFloorGroup(goalGhost,c.position,c.yaw);}
+ else{spotGhost.visible=!!c;if(c)setFloorGroup(spotGhost,c.position,0);}
+}
+async function fixGoal(){
+ if(mode!=='goalSearch'||!lastFloorHit)return;
+ const p=lastFloorHit.position.clone(),yaw=lastFloorHit.yaw,hit=lastFloorHit.hit;goalGhost.visible=false;goalRoot=buildGoal(false);scene.add(goalRoot);setFloorGroup(goalRoot,p,yaw);keeper=goalRoot.userData.keeper;
+ state.goalPose={position:p.clone(),yaw:yaw};mode='spotSearch';spotGhost.visible=true;lastFloorHit=null;
+ if(hit&&typeof hit.createAnchor==='function'){try{state.goalAnchor=await hit.createAnchor();}catch(e){state.goalAnchor=null;}}
+ speak('تم تثبيت المرمى. حرّك الهاتف لاختيار نقطة الجزاء البيضاء، ثم قل ثبت مرة ثانية.');
+}
+async function fixSpot(){
+ if(mode!=='spotSearch'||!lastFloorHit)return;
+ const p=lastFloorHit.position.clone(),hit=lastFloorHit.hit;spotGhost.visible=false;spotRoot=buildSpot();scene.add(spotRoot);setFloorGroup(spotRoot,p,0);
+ state.spotPosition=p.clone();lastFloorHit=null;mode='countdown';
+ if(hit&&typeof hit.createAnchor==='function'){try{state.spotAnchor=await hit.createAnchor();}catch(e){state.spotAnchor=null;}}
+ speak('ثلاثة... اثنان... واحد...');
+ setTimeout(()=>{if(mode!=='countdown'||!state.spotPosition)return;ball.position.copy(state.spotPosition).add(new THREE.Vector3(0,ball.userData.radius,0));ball.rotation.set(.2,.5,.1);ball.visible=true;ball.userData.inFlight=false;mode='ready';speak('الكرة جاهزة. المس الكرة أو قل سدد.');},3000);
+}
+function keyForVoice(t){
+ if(/^(ابدأ|ابدا|ابدأ اللعب|ابدا اللعب|شغل اللعبة|شغل اللعبه)$/.test(t))return 'start';
+ if(/^(ثبت|تثبيت|ثبتي|ثبت المرمى|ثبت المرمي|ثبت النقطة|ثبت النقطه|ثبت نقطة الجزاء|ثبت نقطه الجزاء)$/.test(t))return 'place';
+ if(/^(سدد|سدد الكرة|سدد الكره|اضرب|اضرب الكرة|ارمي|ارم|اطلق|العب)$/.test(t))return 'kick';
+ if(/^(يمين|شمال|يسار|فوق|تحت)$/.test(t))return 'aim-'+t;
+ if(/^(النتيجة|النتيجه|النقاط)$/.test(t))return 'score';
+ if(/^(اعادة|اعاده|جولة جديدة|جوله جديده|اعد الجولة)$/.test(t))return 'reset';
+ if(/^(رجوع|ارجع|القائمة|انهاء اللعبة|انهاء اللعبه)$/.test(t))return 'exit';
+ if(/^(القواعد|المساعدة|مساعدة|الصوتيات)$/.test(t))return 'help';return '';
+}
+function processVoice(raw,source){
+ const t=norm(raw),key=keyForVoice(t);if(!t)return;const now=Date.now();
+ if(key&&key===lastVoiceKey&&now-lastVoiceAt<950)return;if(key){lastVoiceKey=key;lastVoiceAt=now;}
+ if(key==='exit'){exitGame();return;}
+ if(key==='help'){speak('قل ابدأ لتحديد مكان المرمى. بعد ظهوره قل ثبت. بعدها اختر نقطة الجزاء البيضاء وقل ثبت. المس الكرة أو قل سدد. قل النتيجة لمعرفة الأهداف والتصديات.');return;}
+ if(key==='start'){if(mode==='waiting'){mode='goalSearch';goalGhost.visible=true;speak('حرّك الهاتف ببطء فوق الأرض لاختيار مكان المرمى، ثم قل ثبت.');}else if(mode==='ready')speak('الكرة جاهزة. المسها أو قل سدد.');return;}
+ if(key==='place'){if(mode==='goalSearch'){fixGoal();return;}if(mode==='spotSearch'){fixSpot();return;}return;}
+ if(key==='kick'||/(سدد|اضرب|ارمي|اطلق)/.test(t)){kickBall();return;}
+ if(key==='aim-يمين'||t==='يمين'){aimSide=Math.min(.95,aimSide+.25);speak('يمين');return;}
+ if(key==='aim-شمال'||t==='شمال'||t==='يسار'){aimSide=Math.max(-.95,aimSide-.25);speak('شمال');return;}
+ if(key==='aim-فوق'||t==='فوق'){aimHeight=Math.min(1.72,aimHeight+.18);speak('أعلى');return;}
+ if(key==='aim-تحت'||t==='تحت'){aimHeight=Math.max(.48,aimHeight-.18);speak('أقل');return;}
+ if(key==='score'){speak('سجلت '+goals+' أهداف من '+shots+' ضربات. الحارس تصدى '+saves+' كرات.');return;}
+ if(key==='reset'){if(mode==='flight'||mode==='ready'){resetPenaltyBall();speak('تم تجهيز الكرة من جديد');}else speak('أعد تثبيت المرمى ونقطة الجزاء من جديد');return;}
+}
+function fastInterim(raw){const t=norm(raw);if(keyForVoice(t))return t;const m=t.match(/^(ابدأ|ابدا|ثبت|تثبيت|سدد|اضرب|ارمي|اطلق)(?:\s.*)?$/);return m&&keyForVoice(m[1])?m[1]:'';}
+function queueInterim(raw){
+ const c=fastInterim(raw);if(!c){clearTimeout(interimTimer);interimRaw='';return;}if(c===interimRaw)return;interimRaw=c;clearTimeout(interimTimer);
+ interimTimer=setTimeout(()=>{if(interimRaw===c&&voiceOn){interimRaw='';processVoice(c,'interim');}},65);
+}
+function startVoice(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){speak('التعرف الصوتي غير مدعوم. استخدم كروم على أندرويد.');return;}if(voiceOn)return;voiceOn=true;
+ function launch(){
+  if(!voiceOn||!session||recognizer)return;let rec;try{rec=new SR();}catch(e){voiceRestart=setTimeout(launch,400);return;}
+  recognizer=rec;rec.lang='ar-EG';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
+  rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i],phrase=norm(r[0]&&r[0].transcript||'');if(!phrase)continue;if(r.isFinal){clearTimeout(interimTimer);interimRaw='';processVoice(phrase,'final');}else queueInterim(phrase);}};
+  rec.onerror=e=>{if(e.error==='not-allowed'){voiceOn=false;speak('اسمح باستخدام الميكروفون من إعدادات الموقع.');}};
+  rec.onend=()=>{if(recognizer===rec)recognizer=null;if(voiceOn&&session){clearTimeout(voiceRestart);voiceRestart=setTimeout(launch,90);}};
+  try{rec.start();}catch(e){recognizer=null;voiceRestart=setTimeout(launch,260);}
+ }
+ launch();
+}
+function stopVoice(){voiceOn=false;clearTimeout(voiceRestart);clearTimeout(interimTimer);voiceRestart=0;interimRaw='';const r=recognizer;recognizer=null;if(r){r.onend=null;r.onerror=null;try{r.abort();}catch(e){}}}
+function goalLocalPoint(p){goalRoot.updateMatrixWorld(true);return goalRoot.worldToLocal(p.clone());}
+function localVectorToWorld(v){return v.clone().applyQuaternion(goalRoot.quaternion);}
+function kickBall(){
+ if(mode!=='ready'||!ball.visible||!goalRoot||!state.spotPosition)return;
+ const start=ball.position.clone(),target=goalRoot.localToWorld(new THREE.Vector3(aimSide,aimHeight,-.04));
+ const delta=target.clone().sub(start),dist=delta.length(),duration=Math.max(.72,Math.min(1.45,dist/7.4));
+ const velocity=delta.sub(gravity.clone().multiplyScalar(.5*duration*duration)).multiplyScalar(1/duration);
+ ball.userData.velocity.copy(velocity);ball.userData.inFlight=true;ball.userData.scored=false;ball.userData.saved=false;state.shotTime=performance.now();state.scored=false;state.saved=false;previousBall.copy(start);shots++;mode='flight';
+ planKeeperDive(start,velocity);speak('انطلقت الكرة');playSound('kick');
+}
+function planKeeperDive(start,velocity){
+ if(!goalRoot||!keeper)return;const invQ=goalRoot.quaternion.clone().invert(),startLocal=goalLocalPoint(start),vLocal=velocity.clone().applyQuaternion(invQ);
+ const tt=Math.max(.05,(.34-startLocal.z)/vLocal.z),predictedX=startLocal.x+vLocal.x*tt,reachable=Math.max(-1.12,Math.min(1.12,predictedX));
+ const miss=Math.random()<.28;keeperTargetX=miss?Math.max(-1.12,Math.min(1.12,reachable+(reachable>=0?-.85:.85))):reachable;keeperDiveUntil=performance.now()+1100;keeper.rotation.z=0;
+}
+function playSound(type){
+ try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ctx=new AC(),osc=ctx.createOscillator(),gain=ctx.createGain(),f=type==='goal'?880:type==='save'?190:type==='kick'?320:560;
+ osc.type=type==='save'?'triangle':'sine';osc.frequency.setValueAtTime(f,ctx.currentTime);if(type==='goal')osc.frequency.exponentialRampToValueAtTime(1180,ctx.currentTime+.22);
+ gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.085,ctx.currentTime+.02);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+(type==='goal'?.48:.18));
+ osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+(type==='goal'?.5:.2));setTimeout(()=>ctx.close().catch(()=>{}),650);
+ }catch(e){}
+}
+function resetPenaltyBall(){
+ clearTimeout(returnTimer);if(!state.spotPosition||!ball)return;ball.userData.inFlight=false;ball.userData.scored=false;ball.userData.saved=false;ball.userData.velocity.set(0,0,0);
+ ball.position.copy(state.spotPosition).add(new THREE.Vector3(0,ball.userData.radius,0));ball.rotation.set(.2,.5,.1);ball.visible=true;keeperTargetX=0;mode='ready';aimSide=0;aimHeight=1.08;
+}
+function finishShot(type){
+ if(mode!=='flight'||state.saved||state.scored)return;
+ if(type==='goal'){state.scored=true;ball.userData.scored=true;goals++;goalImpactType='goal';goalImpactAt=performance.now();speak('جوووول!');playSound('goal');}
+ else if(type==='save'){state.saved=true;ball.userData.saved=true;saves++;goalImpactType='save';goalImpactAt=performance.now();speak('الحارس تصدى للكرة');playSound('save');}
+ else{state.saved=true;goalImpactType='miss';goalImpactAt=performance.now();speak('خارج المرمى');playSound('save');}
+ returnTimer=setTimeout(()=>{if(mode==='flight'){resetPenaltyBall();speak('الكرة رجعت لنقطة الجزاء. سدد مرة أخرى.');}},2100);
+}
+function updatePhysics(dt){
+ if(!ball.userData.inFlight||!goalRoot)return;const v=ball.userData.velocity;previousBall.copy(ball.position);v.addScaledVector(gravity,dt);ball.position.addScaledVector(v,dt);
+ ball.rotation.x+=v.z*dt/ball.userData.radius;ball.rotation.z-=v.x*dt/ball.userData.radius;
+ const prev=goalLocalPoint(previousBall),now=goalLocalPoint(ball.position);
+ if(!state.saved&&!state.scored&&prev.z>.34&&now.z<=.34){const kx=keeper.position.x;if(Math.abs(now.x-kx)<.47&&now.y>.24&&now.y<1.72){finishShot('save');v.copy(localVectorToWorld(new THREE.Vector3((now.x>=kx?1:-1)*2.4,2.8,3.4)));return;}}
+ if(!state.saved&&!state.scored&&prev.z>.015&&now.z<=.015&&now.y>ball.userData.radius&&now.y<goalRoot.userData.height-ball.userData.radius&&Math.abs(now.x)<goalRoot.userData.width/2-ball.userData.radius){finishShot('goal');return;}
+ if(!state.saved&&!state.scored&&(performance.now()-state.shotTime>5200||ball.position.distanceTo(state.spotPosition)>11))finishShot('miss');
+}
+function animateKeeper(now,dt){
+ if(!keeper)return;keeper.position.x+=(keeperTargetX-keeper.position.x)*Math.min(1,dt*7);
+ const diving=now<keeperDiveUntil&&Math.abs(keeperTargetX)>.22,tilt=diving?(keeperTargetX>0?-.42:.42):0;
+ keeper.rotation.z+=(tilt-keeper.rotation.z)*Math.min(1,dt*8);
+ keeper.rotation.x+=((diving?-.16:0)-keeper.rotation.x)*Math.min(1,dt*6);
+ if(now>=keeperDiveUntil)keeperTargetX*=Math.max(0,1-dt*2.4);
+}
+function animateGoal(now){
+ if(!goalRoot)return;const active=now-goalImpactAt;
+ if(active>=0&&active<650&&goalImpactType==='goal'){const power=1-active/650;goalRoot.rotation.z=Math.sin(active*.045)*.035*power;goalRoot.scale.set(1+power*.012,1-power*.01,1+power*.015);}
+ else{goalRoot.rotation.z*=.82;goalRoot.scale.lerp(new THREE.Vector3(1,1,1),.16);}
+ if(goalRoot.userData.net){goalRoot.userData.net.material.opacity=goalImpactType==='goal'&&active>=0&&active<550?.48+(1-active/550)*.42:.48;}
+}
+function detectHandContact(frame){
+ if(mode!=='ready'||!session||!session.inputSources||!frame||performance.now()-lastHandContact<900)return;
+ for(const src of session.inputSources){if(!src.hand)continue;const joint=src.hand.get('index-finger-tip');if(!joint)continue;const pose=frame.getJointPose(joint,referenceSpace);if(!pose)continue;
+  const p=new THREE.Vector3(pose.transform.position.x,pose.transform.position.y,pose.transform.position.z);if(p.distanceTo(ball.position)<.22){lastHandContact=performance.now();kickBall();return;}
+ }
+}
+function handleScreenTouch(e){
+ if(mode!=='ready'||!ball.visible)return;const xrCam=renderer.xr.getCamera(camera),viewCam=xrCam.isArrayCamera?xrCam.cameras[0]:xrCam;
+ const p=ball.position.clone().project(viewCam),sx=(p.x*.5+.5)*innerWidth,sy=(-p.y*.5+.5)*innerHeight,d=Math.hypot(e.clientX-sx,e.clientY-sy);
+ if(d<Math.max(76,Math.min(innerWidth,innerHeight)*.19))kickBall();
+}
+function renderFrame(time,frame){
+ if(!session||!renderer)return;const dt=Math.min(.05,Math.max(0,(time-(lastFrameTime||time))/1000));lastFrameTime=time;
+ if((mode==='goalSearch'||mode==='spotSearch')&&frame)updateGhosts(frame);detectHandContact(frame);
+ if(goalRoot){animateKeeper(time,dt);animateGoal(time);}if(mode==='flight')updatePhysics(dt);renderer.render(scene,camera);
+}
+function buildScene(){
+ scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.01,60);
+ renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65));renderer.setSize(innerWidth,innerHeight);renderer.setClearColor(0x000000,0);renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');
+ scene.add(new THREE.HemisphereLight(0xe9fff1,0x23332a,1.75));const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(3,6,4);scene.add(sun);const fill=new THREE.DirectionalLight(0xa5ffc9,.68);fill.position.set(-4,2,-3);scene.add(fill);
+ goalGhost=buildGoal(true);goalGhost.visible=false;scene.add(goalGhost);spotGhost=buildSpot();spotGhost.visible=false;scene.add(spotGhost);ball=buildBall();ball.visible=false;scene.add(ball);
+ canvas.addEventListener('pointerdown',handleScreenTouch,{passive:true});
+ addEventListener('resize',()=>{if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+}
+async function startAR(){
+ if(arStarting||session)return;arStarting=true;lockLandscape();
+ if(!window.isSecureContext){arStarting=false;speak('يجب فتح اللعبة من رابط آمن');return;}
+ if(!navigator.xr){arStarting=false;speak('هذا المتصفح لا يدعم الواقع المعزز. استخدم كروم على أندرويد مع خدمات جوجل للواقع المعزز.');return;}
+ let sessionPromise;try{sessionPromise=navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['anchors','local-floor','plane-detection','hand-tracking','dom-overlay'],domOverlay:{root:document.body}});}
+ catch(e){arStarting=false;speak('تعذر فتح الكاميرا. تحقق من أذونات المتصفح.');return;}
+ try{
+  const [xrSession]=await Promise.all([sessionPromise,requestMic().catch(e=>{console.warn('Mic permission:',e);return false;})]);session=xrSession;
+  session.addEventListener('end',()=>{session=null;referenceSpace=null;viewerSpace=null;hitSource=null;stopVoice();renderer.setAnimationLoop(null);entry.classList.remove('hidden');mode='entry';clearTimeout(returnTimer);});
+  await renderer.xr.setSession(session);referenceSpace=renderer.xr.getReferenceSpace()||await session.requestReferenceSpace('local');viewerSpace=await session.requestReferenceSpace('viewer');
+  try{hitSource=await session.requestHitTestSource({space:viewerSpace,entityTypes:['plane']});}catch(e){hitSource=await session.requestHitTestSource({space:viewerSpace});}
+  entry.classList.add('hidden');mode='waiting';goalGhost.visible=false;spotGhost.visible=false;ball.visible=false;startVoice();renderer.setAnimationLoop(renderFrame);speak('الكاميرا جاهزة. قل ابدأ لتحديد مكان المرمى.');
+ }catch(e){console.error('Penalty AR start failed:',e);if(session){try{await session.end();}catch(_){}}session=null;stopVoice();entry.classList.remove('hidden');mode='entry';speak('تعذر بدء الواقع المعزز. اسمح بالكاميرا والميكروفون وحاول مرة أخرى.');}
+ finally{arStarting=false;}
+}
+function exitGame(){stopVoice();clearTimeout(returnTimer);if(session){try{session.end();}catch(e){}}entry.classList.remove('hidden');mode='entry';}
+function init(){buildScene();entry.addEventListener('pointerup',()=>{if(!arStarting&&!session)startAR();});}
+init();
+})();
+</script>
+</body>
+</html>
