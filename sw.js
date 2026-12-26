@@ -8,6 +8,8 @@ const FILES_TO_CACHE = [
   './index.html',
   './target.html',
   './bottle.html',
+  './shadows.html',
+  './assets/shadow-sprites.webp',
   './manifest.webmanifest',
   './viar-192.png',
   './viar-512.png'
