@@ -76,8 +76,8 @@ if(/(قدام|امام|للقدام|الى الامام)/.test(t)){adjustAim('fo
 if(/(ورا|وراء|للورا|للخلف|خلف)/.test(t)){adjustAim('forward',-1);return;}
 if(/(فوق|اعلى|اعلي)/.test(t)){adjustAim('height',1);return;}
 if(/(تحت|اسفل|اسفل)/.test(t)){adjustAim('height',-1);return;}
-if(/(احدف|حدف|ارمي|ارم|اقذف|اطلق|اضرب)/.test(t)){launchByVoice();return;}
-if(/(استقر|استقرت|خلاص|تمام|ثابت)/.test(t)){toast('خط التصويب ثابت — قل احدف عند الاستعداد');return;}
+if(/(احدف|احذف|احذفها|حدف|ارمي|ارم|اقذف|اطلق|اضرب)/.test(t)){launchByVoice();return;}
+if(/(استقر|استقرت|استقريت|خلاص|تمام|ثابت)/.test(t)){toast('خط التصويب ثابت — قل احدف عند الاستعداد');return;}
 if(/(وقف الصوت|اقفل الميكروفون|اسكت)/.test(t)){stopVoice();toast('تم إيقاف التحكم الصوتي');}
 }
 function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('التحكم الصوتي غير مدعوم هنا؛ جرّب Chrome على Android');return;}if(S.mode!=='running'){toast('ابدأ المباراة أولاً لتشغيل التحكم الصوتي');return;}if(S.voiceOn)return;S.voiceOn=true;$('micBtn').classList.add('active');$('micBtn').textContent='🎙️';$('micBtn').title='إيقاف التحكم الصوتي';if(!S.recognition){const r=new SR();r.lang='ar-EG';r.continuous=true;r.interimResults=false;r.maxAlternatives=2;r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal){const phrase=e.results[i][0]?.transcript||'';handleVoiceCommand(phrase);}}};r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){S.voiceOn=false;$('micBtn').classList.remove('active');$('micBtn').textContent='🎙';toast('اسمح للميكروفون من إعدادات المتصفح');}else if(e.error!=='no-speech'&&e.error!=='aborted')toast('تعذر سماع الأمر؛ كرره بوضوح');};r.onend=()=>{if(S.voiceOn&&S.mode==='running'){clearTimeout(S.voiceRestart);S.voiceRestart=setTimeout(()=>{try{r.start();}catch(e){console.debug('Voice restart:',e);}},280);}};S.recognition=r;}try{S.recognition.start();toast('الميكروفون يعمل — قل قدام أو ورا أو فوق أو تحت');}catch(e){S.voiceOn=false;$('micBtn').classList.remove('active');toast('اضغط زر الميكروفون مرة أخرى للسماح');}}
