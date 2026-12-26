@@ -214,7 +214,7 @@ function renderFrame(time,frame){
 function buildScene(){
  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.01,50);
  renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);renderer.setClearColor(0x000000,0);renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);renderer.setClearColor(0x000000,0);renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');
  scene.add(new THREE.HemisphereLight(0xffffff,0x28313a,1.65));
  const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(2,5,3);scene.add(key);
  const fill=new THREE.DirectionalLight(0xb8e6ff,.65);fill.position.set(-3,2,-2);scene.add(fill);
@@ -290,7 +290,7 @@ async function startAR(){
   session=xrSession;
   session.addEventListener('end',()=>{session=null;referenceSpace=null;hitSource=null;hoopAnchor=null;stopVoice();document.body.classList.remove('ar-active');mode='entry';entry.classList.remove('hidden');setVoiceState('🎙 الميكروفون يبدأ تلقائيًا');renderer.setAnimationLoop(null);});
   await renderer.xr.setSession(session);
-  try{referenceSpace=await session.requestReferenceSpace('local-floor');}catch(e){referenceSpace=await session.requestReferenceSpace('local');}
+  referenceSpace=renderer.xr.getReferenceSpace()||await session.requestReferenceSpace('local');
   viewerSpace=await session.requestReferenceSpace('viewer');
   try{hitSource=await session.requestHitTestSource({space:viewerSpace,entityTypes:['plane']});}
   catch(e){console.warn('Plane hit-test filter unavailable; trying default source',e);hitSource=await session.requestHitTestSource({space:viewerSpace});}
