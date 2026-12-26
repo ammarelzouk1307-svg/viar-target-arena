@@ -58,7 +58,7 @@ body{min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto;backgr
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id);
-const state={micGranted:false,micPermission:'prompt',micPermissionBusy:false,session:null,refSpace:null,viewerSpace:null,hitSource:null,anchor:null,rootMatrix:null,boardMatrix:null,boardYaw:0,surfaceType:'floor',lastHitType:'floor',placing:false,confirmPlace:false,placed:false,lastHit:null,lastHitAt:0,markerCandidate:null,markerCandidateCount:0,launcherPlacing:false,confirmLauncher:false,launcherPlaced:false,launcherMatrix:null,launcherAnchor:null,launcherLastHit:null,launcherLastHitAt:0,launcherCandidate:null,launcherCandidateCount:0,launcherYaw:0,pointerDrag:null,ballScreen:null,voicePull:0,ballFlight:null,ballPull:0,aimPreview:null,lastBallResult:null,countdown:null,players:[{name:'لاعب 1',score:0}],turn:0,gameOver:false,winner:'',recognizer:null,recognitionRestart:0,manualStop:false,lastVoice:0,lastVoiceAction:'',lastVoiceActionAt:0,interimCommand:'',interimTimer:0,pendingRoundReset:false,pendingRoundResetTimer:0,currentRay:null,filteredRay:null,lastAimFilterAt:0,aimHit:null,aimTarget:false,aimLastHitAt:0,aimAudioItem:null,audioCandidate:null,audioCandidateCount:0,soundPanel:false,soundMuted:false,soundDirty:true,difficulty:'medium',winScore:10,targetMoving:false,targetSpeed:'medium',settingsOpen:false,scoreDirty:true,rulesDirty:true,settingsDirty:true,settingsHit:null,aimCandidate:false,aimCandidateCount:0,settingsCandidate:null,settingsCandidateCount:0,anchorPoseReady:false,pulse:null,sessionStarting:false,latestFrame:null,lastDrawTime:0,renderInterval:0,lastRenderCost:0,coolStreak:0,domOverlayActive:false};
+const state={micGranted:false,micPermission:'prompt',micPermissionBusy:false,session:null,refSpace:null,viewerSpace:null,hitSource:null,anchor:null,rootMatrix:null,boardMatrix:null,boardYaw:0,surfaceType:'floor',lastHitType:'floor',placing:false,confirmPlace:false,placed:false,lastHit:null,lastHitAt:0,markerCandidate:null,markerCandidateCount:0,launcherPlacing:false,confirmLauncher:false,launcherPlaced:false,launcherMatrix:null,launcherAnchor:null,launcherLastHit:null,launcherLastHitAt:0,launcherCandidate:null,launcherCandidateCount:0,launcherYaw:0,pointerDrag:null,ballScreen:null,voicePull:0,ballFlight:null,ballPull:0,aimPreview:null,lastBallResult:null,countdown:null,players:[{name:'لاعب 1',score:0}],turn:0,gameOver:false,winner:'',recognizer:null,recognitionRestart:0,manualStop:false,lastVoice:0,lastVoiceAction:'',lastVoiceActionAt:0,interimCommand:'',interimTimer:0,pendingRoundReset:false,pendingRoundResetTimer:0,currentRay:null,filteredRay:null,lastAimFilterAt:0,aimHit:null,aimTarget:false,aimLastHitAt:0,aimAudioItem:null,audioCandidate:null,audioCandidateCount:0,soundPanel:false,soundMuted:false,soundDirty:true,difficulty:'medium',winScore:10,targetMoving:false,targetMotionAxis:'vertical',targetSpeed:'medium',settingsOpen:false,scoreDirty:true,rulesDirty:true,settingsDirty:true,settingsHit:null,aimCandidate:false,aimCandidateCount:0,settingsCandidate:null,settingsCandidateCount:0,anchorPoseReady:false,pulse:null,sessionStarting:false,latestFrame:null,lastDrawTime:0,renderInterval:0,lastRenderCost:0,coolStreak:0,domOverlayActive:false};
 let gl=null,canvas=$('arCanvas'),program=null,loc={},meshes={},scoreCanvas=null,scoreTexture=null,rulesCanvas=null,rulesTexture=null,settingsCanvas=null,settingsTexture=null,soundCanvas=null,soundTexture=null,audioContext=null,audioMaster=null,audioCompressor=null,noiseBuffer=null;const dynamicLineData=new Float32Array(10);
 function status(title,detail,ok=false){$('mainStatus').textContent=title;$('detailStatus').textContent=detail;$('readyDot').className='dot'+(ok?' ok':'');}
 function micPermissionDetail(kind,message=''){
@@ -134,11 +134,18 @@ function setWinScore(value){
  state.settingsDirty=true;drawSettings(-1);scoreUpdate('الفوز عند '+value+' نقطة');playSfx('confirm');showARNotice('تم ضبط الفوز عند '+value+' نقطة',1600);
 }
 function setTargetMotion(enabled){
- state.targetMoving=!!enabled;state.settingsDirty=true;drawSettings(-1);
- scoreUpdate(state.targetMoving?'الهدف يتحرك الآن لأعلى وأسفل ويمينًا ويسارًا':'تم تثبيت الهدف في مكانه');
- playSfx('menu');showARNotice(state.targetMoving?'تم تشغيل حركة الهدف':'تم إيقاف حركة الهدف',1500);
-}
-function setTargetSpeed(speed){
+  state.targetMoving=!!enabled;state.settingsDirty=true;drawSettings(-1);
+  const direction=state.targetMotionAxis==='vertical'?'فوق وتحت':'يمينًا وشمالًا';
+  scoreUpdate(state.targetMoving?'الهدف يتحرك '+direction:'تم تثبيت الهدف في مكانه');
+  playSfx('menu');showARNotice(state.targetMoving?'تم تشغيل حركة الهدف '+direction:'تم إيقاف حركة الهدف',1500);
+ }
+ function setTargetMotionAxis(axis){
+  if(!['vertical','horizontal'].includes(axis))return;
+  state.targetMotionAxis=axis;state.targetMoving=true;state.settingsDirty=true;drawSettings(-1);
+  const direction=axis==='vertical'?'فوق وتحت':'يمينًا وشمالًا';
+  scoreUpdate('حركة الهدف: '+direction);playSfx('confirm');showARNotice('تم اختيار حركة الهدف '+direction,1700);
+ }
+ function setTargetSpeed(speed){
  if(!['slow','medium','fast'].includes(speed))return;
  state.targetSpeed=speed;state.settingsDirty=true;drawSettings(-1);
  const label={slow:'بطيئة',medium:'متوسطة',fast:'سريعة'}[speed];
@@ -207,7 +214,7 @@ function initGL(){
  meshes.groundDisc=makeDisc(false,.001,.34,48);meshes.groundRing=makeRing(false,.004,.32,.35,48);meshes.groundOuter=makeRing(false,.003,.385,.405,56);meshes.groundInner=makeRing(false,.006,.255,.268,48);meshes.targetDisc=makeDisc(true,0);meshes.targetOuter=makeRing(true,.004,.205,.218);meshes.rings=[makeRing(true,.008,.177,.184),makeRing(true,.011,.132,.139),makeRing(true,.014,.087,.094),makeRing(true,.017,.043,.050)];meshes.center=makeDisc(true,.020,.022);meshes.aimHalo=makeRing(true,.000,.066,.072,48);meshes.aimOuter=makeRing(true,.001,.049,.056,48);meshes.aimRing=makeRing(true,.002,.031,.038,48);meshes.aimInner=makeRing(true,.003,.017,.022,40);meshes.aimCenter=makeDisc(true,.004,.009,24);meshes.scoreDisc=makeDisc(true,0,1,48);meshes.rulesQuad=makeQuad(1,1);meshes.settingsQuad=makeQuad(1,1);meshes.audioQuad=makeQuad(1,1);meshes.crossH=makeRect(.13,.004);meshes.crossV=makeRect(.004,.13);meshes.shotLine=makeDynamicLine();meshes.ball=makeSphere(1,12,8);meshes.landingDisc=makeDisc(false,.006,.115,36);meshes.landingRing=makeRing(false,.009,.105,.125,44);
  scoreCanvas=document.createElement('canvas');scoreCanvas.width=512;scoreCanvas.height=512;scoreTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,scoreTexture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);drawScore('ابدأ اللعب');
  rulesCanvas=document.createElement('canvas');rulesCanvas.width=384;rulesCanvas.height=320;rulesTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,rulesTexture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);drawRules();
- settingsCanvas=document.createElement('canvas');settingsCanvas.width=320;settingsCanvas.height=384;settingsTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,settingsTexture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);drawSettings(-1);
+ settingsCanvas=document.createElement('canvas');settingsCanvas.width=320;settingsCanvas.height=480;settingsTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,settingsTexture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);drawSettings(-1);
  soundCanvas=document.createElement('canvas');soundCanvas.width=512;soundCanvas.height=840;soundTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,soundTexture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);drawSoundMenu(-1);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);gl.clearDepth(1);
 }
@@ -241,7 +248,8 @@ function drawRules(){
   'وجّه المؤشر إلى الهدف ثم قل: اضرب',
   '«ابدأ» للتجهيز · «ثبّت» لوضع الهدف',
   '«زود + الاسم» لإضافة لاعب · «التالي» للدور',
-  '«اضغط» للصوتيات · «مكان جديد» للنقل',
+  '«اضغط» للصوتيات · «القوانين» لعرضها',
+  'الإعدادات: اختر حركة ↑↓ أو ←→ · «مكان جديد»',
   '«إعادة الجولة» ثم «نعم» أو «لا» · أول 10 يفوز'
  ];
  rows.forEach((t,i)=>{const y=104+i*32;ctx.fillStyle=i===0?'#25e99422':i%2?'#ffffff0d':'#ffffff18';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(14,y-21,c.width-28,27,8);else ctx.rect(14,y-21,c.width-28,27);ctx.fill();ctx.fillStyle=i===0?'#9fffc5':'#e4fff0';ctx.font=i===0?'bold 14px system-ui':'bold 13px system-ui';ctx.fillText(t,c.width/2,y);});
@@ -249,17 +257,18 @@ function drawRules(){
 }
 function uploadRules(){if(!state.rulesDirty||!rulesCanvas||!rulesTexture)return;gl.bindTexture(gl.TEXTURE_2D,rulesTexture);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,rulesCanvas);state.rulesDirty=false;}
 function drawSettings(active=-1){
- if(!settingsCanvas)return;const c=settingsCanvas,ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);const g=ctx.createLinearGradient(0,0,c.width,c.height);g.addColorStop(0,'#183e30');g.addColorStop(1,'#06100c');ctx.fillStyle=g;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(7,7,c.width-14,c.height-14,22);else ctx.rect(7,7,c.width-14,c.height-14);ctx.fill();ctx.strokeStyle='#62f5ae';ctx.lineWidth=5;ctx.stroke();ctx.direction='rtl';ctx.textAlign='center';ctx.fillStyle='#e5fff0';ctx.font='900 27px system-ui';ctx.fillText('الإعدادات',c.width/2,48);ctx.fillStyle='#a9edc7';ctx.font='bold 14px system-ui';ctx.fillText('قل الإعدادات تاني للإغلاق',c.width/2,77);
- const rows=[['سهل','easy'],['متوسط','medium'],['صعب','hard'],[state.soundMuted?'تشغيل الصوت':'كتم الصوت','sound']];rows.forEach((row,i)=>{const y=105+i*65;const selected=(row[1]===state.difficulty)||(row[1]==='sound'&&state.soundMuted);ctx.beginPath();if(ctx.roundRect)ctx.roundRect(23,y,c.width-46,53,12);else ctx.rect(23,y,c.width-46,53);ctx.fillStyle=i===active?'#31f39a66':selected?'#1c875b77':'#ffffff12';ctx.fill();ctx.strokeStyle=i===active?'#d8ffe8':selected?'#71f5b0':'#ffffff28';ctx.lineWidth=i===active?3:1;ctx.stroke();ctx.fillStyle='#effff5';ctx.font='bold 21px system-ui';ctx.fillText(row[0],c.width/2,y+34);});
- const speedLabel=({slow:'بطيئة',medium:'متوسطة',fast:'سريعة'})[state.targetSpeed]||'متوسطة';
- ctx.fillStyle='#d9ffe9';ctx.font='bold 10px system-ui';ctx.fillText('الفوز: '+state.winScore+' | قل الفوز من 5 أو 10 أو 15 أو 20 أو 25 أو 30',c.width/2,365);
- ctx.fillStyle='#a9edc7';ctx.font='10px system-ui';ctx.fillText('الهدف: '+(state.targetMoving?'متحرك':'ثابت')+' | السرعة: '+speedLabel,c.width/2,378);
- state.settingsDirty=true;
-}
-function uploadSettings(){if(!state.settingsDirty||!settingsCanvas||!settingsTexture)return;gl.bindTexture(gl.TEXTURE_2D,settingsTexture);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,settingsCanvas);state.settingsDirty=false;}
-function settingsModel(){const b=targetModel(false);return b?multiply(multiply(b,translate(-1.45,0,.028)),scale(.335,.416,1)):null;}
-function settingsIntersection(ray){if(!state.settingsOpen)return null;const model=settingsModel();if(!model)return null;const inv=invert(model);if(!inv)return null;const o=point(inv,ray.origin),d=point(inv,ray.direction,0);if(Math.abs(d[2])<1e-5)return null;const t=(.008-o[2])/d[2];if(t<=0)return null;const x=o[0]+d[0]*t,y=o[1]+d[1]*t;if(x<-.5||x>.5||y<-.5||y>.5)return null;const row=Math.round((.1576-y)/.1693);const rowCenter=.1576-row*.1693;return row>=0&&row<4&&Math.abs(y-rowCenter)<=.082?row:null;}
-function activateSettingsItem(index){if(index===0){setDifficulty('easy');}else if(index===1){setDifficulty('medium');}else if(index===2){setDifficulty('hard');}else if(index===3){state.soundMuted=!state.soundMuted;state.settingsDirty=true;drawSettings(-1);if(!state.soundMuted)playSfx('confirm');showARNotice(state.soundMuted?'تم كتم الصوت':'تم تشغيل الصوت',1100);}}
+  if(!settingsCanvas)return;const c=settingsCanvas,ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);const g=ctx.createLinearGradient(0,0,c.width,c.height);g.addColorStop(0,'#183e30');g.addColorStop(1,'#06100c');ctx.fillStyle=g;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(7,7,c.width-14,c.height-14,22);else ctx.rect(7,7,c.width-14,c.height-14);ctx.fill();ctx.strokeStyle='#62f5ae';ctx.lineWidth=5;ctx.stroke();ctx.direction='rtl';ctx.textAlign='center';ctx.fillStyle='#e5fff0';ctx.font='900 27px system-ui';ctx.fillText('الإعدادات',c.width/2,48);ctx.fillStyle='#a9edc7';ctx.font='bold 14px system-ui';ctx.fillText('قل الإعدادات تاني للإغلاق',c.width/2,77);
+  const rows=[['سهل','easy'],['متوسط','medium'],['صعب','hard'],[state.soundMuted?'تشغيل الصوت':'كتم الصوت','sound'],['حركة ↑ ↓','vertical'],['حركة ← →','horizontal']];rows.forEach((row,i)=>{const y=105+i*48;const selected=(row[1]===state.difficulty)||(row[1]==='sound'&&state.soundMuted)||row[1]===state.targetMotionAxis;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(23,y,c.width-46,42,11);else ctx.rect(23,y,c.width-46,42);ctx.fillStyle=i===active?'#31f39a66':selected?'#1c875b77':'#ffffff12';ctx.fill();ctx.strokeStyle=i===active?'#d8ffe8':selected?'#71f5b0':'#ffffff28';ctx.lineWidth=i===active?3:1;ctx.stroke();ctx.fillStyle='#effff5';ctx.font='bold 19px system-ui';ctx.fillText(row[0],c.width/2,y+28);});
+  const speedLabel=({slow:'بطيئة',medium:'متوسطة',fast:'سريعة'})[state.targetSpeed]||'متوسطة';
+  const direction=state.targetMotionAxis==='vertical'?'فوق وتحت':'يمين وشمال';
+  ctx.fillStyle='#d9ffe9';ctx.font='bold 11px system-ui';ctx.fillText('الفوز: '+state.winScore+' نقطة',c.width/2,430);
+  ctx.fillStyle='#a9edc7';ctx.font='11px system-ui';ctx.fillText('الحركة: '+direction+' · '+(state.targetMoving?'تعمل':'متوقفة')+' · السرعة: '+speedLabel,c.width/2,456);
+  state.settingsDirty=true;
+ }
+ function uploadSettings(){if(!state.settingsDirty||!settingsCanvas||!settingsTexture)return;gl.bindTexture(gl.TEXTURE_2D,settingsTexture);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,settingsCanvas);state.settingsDirty=false;}
+function settingsModel(){const b=targetModel(false);return b?multiply(multiply(b,translate(-1.45,0,.028)),scale(.335,.50,1)):null;}
+function settingsIntersection(ray){if(!state.settingsOpen)return null;const model=settingsModel();if(!model)return null;const inv=invert(model);if(!inv)return null;const o=point(inv,ray.origin),d=point(inv,ray.direction,0);if(Math.abs(d[2])<1e-5)return null;const t=(.008-o[2])/d[2];if(t<=0)return null;const x=o[0]+d[0]*t,y=o[1]+d[1]*t;if(x<-.5||x>.5||y<-.5||y>.5)return null;const row=Math.round((.2375-y)/.1);const rowCenter=.2375-row*.1;return row>=0&&row<6&&Math.abs(y-rowCenter)<=.044?row:null;}
+function activateSettingsItem(index){if(index===0){setDifficulty('easy');}else if(index===1){setDifficulty('medium');}else if(index===2){setDifficulty('hard');}else if(index===3){state.soundMuted=!state.soundMuted;state.settingsDirty=true;drawSettings(-1);if(!state.soundMuted)playSfx('confirm');showARNotice(state.soundMuted?'تم كتم الصوت':'تم تشغيل الصوت',1100);}else if(index===4){setTargetMotionAxis('vertical');}else if(index===5){setTargetMotionAxis('horizontal');}}
 
 function uploadScore(){if(!state.scoreDirty)return;gl.bindTexture(gl.TEXTURE_2D,scoreTexture);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,scoreCanvas);state.scoreDirty=false;}
 function scoreUpdate(text=''){drawScore(text);}
@@ -273,8 +282,8 @@ function targetModel(applyMotion=true){
  if(applyMotion&&state.targetMoving){
   const speeds={slow:.62,medium:1.18,fast:2.05};
   const phase=performance.now()/1000*(speeds[state.targetSpeed]||1.18);
-  const dx=Math.sin(phase)*.13;
-  const dy=Math.sin(phase*1.17+Math.PI/2)*.16;
+  const dx=state.targetMotionAxis==='horizontal'?Math.sin(phase)*.13:0;
+  const dy=state.targetMotionAxis==='vertical'?Math.sin(phase)*.16:0;
   positioned=multiply(base,translate(dx,dy,0));
  }
  return multiply(positioned,scale(TARGET_WORLD_SCALE,TARGET_WORLD_SCALE,1));
@@ -535,6 +544,7 @@ function addVoiceCommand(phrase,source='final'){
  if(/^(اعادة الجولة|اعاده الجوله|اعد الجوله|جولة جديدة|جوله جديده|اعادة اللعب|اعاده اللعبه|ابدأ من جديد|ابدا من جديد|صفر النقاط)$/.test(t)){
   requestRoundReset();return;
  }
+ if(t==='القوانين'||t==='قانون'||t.includes('اعرض القوانين')||t.includes('اظهر القوانين')){drawRules();state.rulesDirty=true;showARNotice('لوحة القوانين ظاهرة بجانب لوحة النقاط طوال الجولة',1900);return;}
  if(t.includes('اعدادات تاني')||t.includes('الاعدادات تاني')||t.includes('اقفل الاعدادات')||t.includes('اغلق الاعدادات')||t.includes('قفل الاعدادات')){
   if(state.settingsOpen)toggleARSettings(false);else showARNotice('الإعدادات مغلقة بالفعل',1000);return;
  }
@@ -544,6 +554,8 @@ function addVoiceCommand(phrase,source='final'){
  if(/(الفوز|اكسب|يكسب|نقطه للفوز|نقاط للفوز)/.test(t)){
   const value=spokenWinScore(t);if(value!==null){setWinScore(value);}else showARNotice('قل مثلًا: الفوز من 20 نقطة. الخيارات 5 أو 10 أو 15 أو 20 أو 25 أو 30',2600);return;
  }
+ if(t.includes('فوق وتحت')||t.includes('عمودي')||t.includes('راسي')){setTargetMotionAxis('vertical');return;}
+ if(t.includes('يمين وشمال')||t.includes('يمين ويسار')||t.includes('افقي')||t.includes('عرضي')){setTargetMotionAxis('horizontal');return;}
  if(t.includes('سرعة')||t.includes('سرعه')){
   if(t.includes('بطيء')||t.includes('بطيئ')||t.includes('بطيئة')||t.includes('بطيئه'))setTargetSpeed('slow');
   else if(t.includes('سريع'))setTargetSpeed('fast');
