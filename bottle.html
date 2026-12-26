@@ -29,6 +29,15 @@ body.ar-active .panel #mode{display:none}
 #resetConfirm .confirm-hint{font-size:12px;color:#9fb8a9;margin-top:9px}
 #help .card{box-shadow:0 20px 60px #0009}
 #help .card .buttons{display:flex!important}
+
+#audioGuide{position:fixed;z-index:14;left:12px;right:12px;bottom:calc(112px + env(safe-area-inset-bottom));max-width:620px;margin:auto;display:none;max-height:42vh;overflow:auto;padding:14px 16px;border:1px solid #e5c46b99;border-radius:18px;background:#06100df2;backdrop-filter:blur(16px);box-shadow:0 16px 48px #000b;text-align:right}
+#audioGuide.show{display:block}
+#audioGuide h2{margin:0 0 8px;color:var(--gold);font-size:17px}
+#audioGuide .audio-row{display:grid;grid-template-columns:minmax(100px,.8fr) 1.5fr;gap:10px;padding:7px 0;border-bottom:1px solid #ffffff16;font-size:12px;line-height:1.6}
+#audioGuide .audio-row:last-child{border-bottom:0}
+#audioGuide b{color:#e5c46b}
+body.ar-active #homeExit{display:none!important}
+body.ar-active .panel .buttons{display:none!important}
 </style>
 </head>
 <body>
@@ -37,6 +46,22 @@ body.ar-active .panel #mode{display:none}
 <button id="homeExit" type="button">↩ رجوع</button>
 <div class="top"><div class="pill">VIAR <b style="color:var(--gold)">BOTTLE ARENA</b></div><div class="pill" id="score">اللاعب 1: 0　|　اللاعب 2: 0</div></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="audioGuide" role="status" aria-live="polite">
+<h2>دليل الأوامر والصوتيات — VIAR</h2>
+<div class="audio-row"><b>ابدأ</b><span>تشغيل اللعبة وبدء وضع تثبيت الطاولات، أو بدء الجولة بعد تجهيزها.</span></div>
+<div class="audio-row"><b>ثبّت</b><span>تثبيت الطاولة الشفافة الحالية في مكانها.</span></div>
+<div class="audio-row"><b>إعادة المكان</b><span>إعادة وضع طاولة الزجاجات أولًا ثم طاولة الكرات.</span></div>
+<div class="audio-row"><b>التالي</b><span>إنهاء دور اللاعب الحالي والانتقال للاعب الآخر.</span></div>
+<div class="audio-row"><b>النتيجة</b><span>إظهار وقراءة نقاط اللاعبين وعدد الكرات المتبقية.</span></div>
+<div class="audio-row"><b>إعادة الجولة</b><span>إظهار تأكيد في منتصف الشاشة؛ قل نعم أو لا.</span></div>
+<div class="audio-row"><b>نعم / لا</b><span>تأكيد إعادة الجولة أو إلغاؤها.</span></div>
+<div class="audio-row"><b>رجوع</b><span>العودة إلى شاشة اختيار ألعاب VIAR.</span></div>
+<div class="audio-row"><b>الصوتيات</b><span>إظهار هذه القائمة الثابتة.</span></div>
+<div class="audio-row"><b>إغلاق الصوتيات</b><span>إخفاء هذه القائمة.</span></div>
+<div class="audio-row"><b>ضم الإبهام والسبابة ثم فتحهما</b><span>التقاط الكرة ثم رميها؛ هذه إيماءة باليد وليست أمرًا صوتيًا.</span></div>
+<div class="audio-row"><b>الصوت التلقائي</b><span>يعمل عند تثبيت الطاولة، التقاط الكرة، الرمي، إصابة الزجاجة، بداية الجولة وتبديل الدور.</span></div>
+</div>
+
 <div id="resetConfirm" aria-live="assertive" aria-modal="true" role="dialog">
   <div class="confirm-card">
     <div class="confirm-icon">↻</div>
@@ -55,8 +80,18 @@ const gold=mat('#d8b45c',.35,.55),wood=mat('#65452b'),glass=mat('#e9f4ee',.18,.0
 function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2800)}
 function showResetConfirm(){confirmReset=true;$('resetConfirm').classList.add('show');}
 function hideResetConfirm(){confirmReset=false;$('resetConfirm').classList.remove('show');}
-function goBack(){stopVoice();if(session){try{session.end()}catch(e){}}if(history.length>1){history.back();}else{location.replace('./index.html');}}
+function goBack(){$('audioGuide').classList.remove('show');stopVoice();if(session){try{session.end()}catch(e){}}if(history.length>1){history.back();}else{location.replace('./index.html');}}
 function say(t){if('speechSynthesis'in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='ar-EG';speechSynthesis.speak(u)}}
+function toggleAudioGuide(show=true){$('audioGuide').classList.toggle('show',show);if(show){say('قائمة الصوتيات والأوامر ظهرت. اقرأ كل أمر وما يفعله. قل إغلاق الصوتيات لإخفائها.');}}
+function playCue(kind){
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const patterns={place:[520,760],start:[440,660,880],grab:[620,820],throw:[360,240],hit:[180,120],turn:[500,400],reset:[330,440]};
+    const notes=patterns[kind]||[440];
+    notes.forEach((hz,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=kind==='hit'?'triangle':'sine';osc.frequency.value=hz;gain.gain.setValueAtTime(.0001,ctx.currentTime+i*.085);gain.gain.exponentialRampToValueAtTime(.09,ctx.currentTime+i*.085+.015);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+i*.085+.11);osc.connect(gain);gain.connect(ctx.destination);osc.start(ctx.currentTime+i*.085);osc.stop(ctx.currentTime+i*.085+.12);});
+    setTimeout(()=>ctx.close().catch(()=>{}),700);
+  }catch(e){}
+}
 function status(t,h){$('stage').textContent=t;$('hint').textContent=h}
 function updateScore(){$('score').textContent=`اللاعب 1: ${scores[0]}　|　اللاعب 2: ${scores[1]}　|　الدور: ${turn+1}　|　كراتك: ${throws[turn]}`}
 function makeTable(w,d){let g=new THREE.Group();let top=new THREE.Mesh(new THREE.BoxGeometry(w,.055,d),wood);top.position.y=.78;g.add(top);for(let x of [-w/2+.08,w/2-.08])for(let z of [-d/2+.08,d/2-.08]){let leg=new THREE.Mesh(new THREE.BoxGeometry(.07,.78,.07),gold);leg.position.set(x,.39,z);g.add(leg)}let rim=new THREE.Mesh(new THREE.BoxGeometry(w+.025,.035,d+.025),gold);rim.position.y=.825;g.add(rim);return g}
@@ -171,11 +206,11 @@ async function startAR(){
     }
   }
 }
-function confirmPlacement(){if(!ghost||!reticle.visible){toast('وجّه الكاميرا إلى سطح حتى يظهر المجسم أولًا');return}let placed=ghost.clone(true);placed.position.copy(ghost.position);placed.quaternion.copy(ghost.quaternion);placed.scale.copy(ghost.scale);scene.add(placed);if(stage===1){bottleTable=placed;createBottles();stage=2;makeGhost('balls');status('طاولة الكرات','حرّك الطاولة الشفافة الثانية ثم قل ثبّت');say('تم تثبيت طاولة الزجاجات. الآن ضع طاولة الكرات وقل ثبت');}else if(stage===2){ballTable=placed;createBalls();stage=3;document.body.classList.add('bottle-ready');if(ghost){scene.remove(ghost);ghost=null}status('الطاولتان جاهزتان','قل «ابدأ» لبدء الجولة. المؤشر في منتصف الشاشة لتوجيه النظر.');say('تم تثبيت الطاولتين. ابدأ الجولة');$('start').textContent='ابدأ الجولة';}}
+function confirmPlacement(){if(!ghost||!reticle.visible){toast('وجّه الكاميرا إلى سطح حتى يظهر المجسم أولًا');return}let placed=ghost.clone(true);placed.position.copy(ghost.position);placed.quaternion.copy(ghost.quaternion);placed.scale.copy(ghost.scale);scene.add(placed);playCue('place');if(stage===1){bottleTable=placed;createBottles();stage=2;makeGhost('balls');status('طاولة الكرات','حرّك الطاولة الشفافة الثانية ثم قل ثبّت');say('تم تثبيت طاولة الزجاجات. الآن ضع طاولة الكرات وقل ثبت');}else if(stage===2){ballTable=placed;createBalls();stage=3;document.body.classList.add('bottle-ready');if(ghost){scene.remove(ghost);ghost=null}status('الطاولتان جاهزتان','قل «ابدأ» لبدء الجولة. المؤشر في منتصف الشاشة لتوجيه النظر.');say('تم تثبيت الطاولتين. ابدأ الجولة');$('start').textContent='ابدأ الجولة';}}
 function createBottles(){bottles=[];let base=bottleTable.position.clone();for(let i=0;i<6;i++){let b=makeBottle();b.position.set(base.x+((i%3)-1)*.16,base.y+.87,base.z+(Math.floor(i/3)-.5)*.14);scene.add(b);bottles.push(b)}}
 function createBalls(){balls=[];let p=ballTable.position;for(let i=0;i<10;i++){let b=makeBall();b.position.set(p.x-.13+(i%5)*.065,p.y+.89,p.z+.02);b.userData.owner=i<5?0:1;scene.add(b);balls.push(b)}}
-function startRound(){turn=0;throws=[5,5];scores=[0,0];lastHand=null;lastHandTime=0;handVelocity=new THREE.Vector3();for(let b of bottles){b.userData.hit=false;b.rotation.set(0,0,0);b.position.y=bottleTable.position.y+.87}for(let b of balls){b.visible=true;b.userData.active=true;b.position.y=ballTable.position.y+.89;b.userData.velocity.set(0,0,0)}updateScore();status('دور اللاعب 1','ضم الإبهام والسبابة قرب الكرة لالتقاطها، وافتحهما للرمي.');say('دور اللاعب الأول')}
-function nextTurn(){if(held){held=null}turn=1-turn;updateScore();status('دور اللاعب '+(turn+1),'التقط كرة اللاعب الحالي بضم الإبهام والسبابة ثم افتحهما للرمي.');say('دور اللاعب '+(turn+1))}
+function startRound(){playCue('start');turn=0;throws=[5,5];scores=[0,0];lastHand=null;lastHandTime=0;handVelocity=new THREE.Vector3();for(let b of bottles){b.userData.hit=false;b.rotation.set(0,0,0);b.position.y=bottleTable.position.y+.87}for(let b of balls){b.visible=true;b.userData.active=true;b.position.y=ballTable.position.y+.89;b.userData.velocity.set(0,0,0)}updateScore();status('دور اللاعب 1','ضم الإبهام والسبابة قرب الكرة لالتقاطها، وافتحهما للرمي.');say('دور اللاعب الأول')}
+function nextTurn(){playCue('turn');if(held){held=null}turn=1-turn;updateScore();status('دور اللاعب '+(turn+1),'التقط كرة اللاعب الحالي بضم الإبهام والسبابة ثم افتحهما للرمي.');say('دور اللاعب '+(turn+1))}
 function resetAsk(){showResetConfirm();say('هل تريد إعادة الجولة؟ قل نعم للتأكيد أو لا للإلغاء')}
 function clearPlacedArena(){
   if(ghost){scene.remove(ghost);ghost=null;}
@@ -194,10 +229,12 @@ function beginReposition(){
   status('اختيار مكان جديد','حرّك ظل طاولة الزجاجات إلى المكان الجديد ثم قل «ثبّت». بعدها ستظهر طاولة الكرات.');
   say('سنغير مكان الطاولتين. اختر مكان طاولة الزجاجات أولاً وقل ثبت');
 }
-function resetRound(){hideResetConfirm();startRound();toast('بدأت جولة جديدة')}
-function soundHit(){try{let a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=180;g.gain.setValueAtTime(.15,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.22);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.23)}catch{}}
+function resetRound(){hideResetConfirm();startRound();playCue('reset');toast('بدأت جولة جديدة')}
+function soundHit(){playCue('hit')}
 function processVoice(raw){
   let t=raw.toLowerCase().replace(/[ًٌٍَُِّْـ]/g,'').replace(/[إأآ]/g,'ا').trim();
+  if(t.includes('الصوتيات')||t.includes('قائمة الصوت')){toggleAudioGuide(true);return;}
+  if(t.includes('اغلق الصوتيات')||t.includes('اقفل الصوتيات')||t.includes('اخفي الصوتيات')){toggleAudioGuide(false);return;}
   if(t.includes('رجوع')||t.includes('القائمة')||t==='عودة'||t==='ارجع'){
     goBack();return;
   }
@@ -305,7 +342,7 @@ function updateHands(frame){
         if(d<dist){dist=d;nearest=ball;}
       }
       if(nearest){
-        held=nearest;lastHand=p1.clone();lastHandTime=now;
+        playCue('grab');held=nearest;lastHand=p1.clone();lastHandTime=now;
         if(!handVelocity)handVelocity=new THREE.Vector3();
         handVelocity.set(0,0,0);
         toast('تم التقاط الكرة');
@@ -327,7 +364,7 @@ function updateHands(frame){
         velocity.y+=.65;
       }
       velocity.clampLength(0,5);
-      held.userData.velocity.copy(velocity);
+      held.userData.velocity.copy(velocity);playCue('throw');
       held.userData.active=false;
       held=null;lastHand=null;lastHandTime=0;
       if(handVelocity)handVelocity.set(0,0,0);
@@ -362,7 +399,7 @@ function throwBallByTouch(clientX,clientY){
   else direction=raycaster.ray.direction.clone().normalize();
   direction.y+=.55;direction.normalize();
 
-  ball.userData.velocity.copy(direction).multiplyScalar(3.8);
+  ball.userData.velocity.copy(direction).multiplyScalar(3.8);playCue('throw');
   ball.userData.active=false;
   throws[turn]=Math.max(0,throws[turn]-1);updateScore();
   toast('تم إطلاق الكرة باللمس');say('تم رمي الكرة');
