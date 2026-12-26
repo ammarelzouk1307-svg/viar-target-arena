@@ -14,7 +14,17 @@ body{min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto;backgr
 #app{width:min(100%,820px);min-height:100vh;min-height:100dvh;margin:0 auto;padding:clamp(16px,4vw,30px);padding-bottom:calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:12px}.brandmark{width:48px;height:48px;border:1px solid rgba(73,255,171,.32);border-radius:16px;background:linear-gradient(145deg,rgba(39,242,154,.18),rgba(6,20,15,.9));display:grid;place-items:center;font-size:24px}.brand h1{font-size:26px;letter-spacing:5px;margin:0;font-weight:950;line-height:1}.brand p{margin:5px 0 0;color:var(--muted);font-size:9px;letter-spacing:1.5px}.chip{display:flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(10,30,22,.55);font-size:10px;color:#c4ebd4}.dot{width:7px;height:7px;border-radius:50%;background:#74867c}.dot.ok{background:var(--green);box-shadow:0 0 12px var(--green)}
 .hero{border:1px solid var(--line);border-radius:26px;background:linear-gradient(145deg,rgba(15,34,26,.88),rgba(7,17,13,.94));padding:clamp(20px,5vw,36px);box-shadow:0 18px 60px rgba(0,0,0,.38)}.eyebrow{color:#76c99e;font-size:9px;letter-spacing:1.8px;font-weight:900}.hero h2{font-size:clamp(25px,6vw,38px);line-height:1.25;margin:14px 0 10px}.desc{color:#a4bdb0;font-size:12px;line-height:2;margin:0;max-width:650px}.preview{height:160px;display:grid;place-items:center;position:relative}.preview span{position:absolute;border:2px solid #39ef9a;border-radius:50%;box-shadow:0 0 24px #27f29a44}.preview span:nth-child(1){width:140px;height:140px}.preview span:nth-child(2){width:100px;height:100px;border-color:#c4ffe0}.preview span:nth-child(3){width:58px;height:58px}.preview span:nth-child(4){width:14px;height:14px;background:#39ef9a}
-.panel{border:1px solid var(--line);border-radius:21px;background:linear-gradient(145deg,rgba(15,34,26,.76),rgba(7,17,13,.86));padding:17px}.status{border:1px solid rgba(88,255,177,.13);background:rgba(2,14,10,.42);border-radius:14px;padding:12px}.status strong{font-size:12px}.status p{color:#91ab9e;font-size:10px;line-height:1.9;margin:7px 0 0}.progress{height:4px;border-radius:20px;background:#ffffff13;overflow:hidden;margin-top:10px}.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#11b970,#b5ffda);transition:width .2s}.btn{width:100%;min-height:50px;margin-top:13px;border-radius:15px;padding:13px 16px;font-size:13px;font-weight:950;background:linear-gradient(135deg,#29f39a,#13b970);color:#03140c}.btn:disabled{opacity:.55}.difficulty-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:10px 12px;border:1px solid rgba(88,255,177,.13);border-radius:12px;background:#ffffff06;color:#b9d8c6;font-size:11px}.difficulty-row select{min-width:125px;border:1px solid rgba(88,255,177,.3);border-radius:10px;background:#07150f;color:#eafff2;padding:9px 11px;font:inherit;outline:none}.help{color:#819c8d;font-size:10px;line-height:1.9;margin:11px 2px 0}
+.panel{border:1px solid var(--line);border-radius:21px;background:linear-gradient(145deg,rgba(15,34,26,.76),rgba(7,17,13,.86));padding:17px}.status{border:1px solid rgba(88,255,177,.13);background:rgba(2,14,10,.42);border-radius:14px;padding:12px}.status strong{font-size:12px}.status p{color:#91ab9e;font-size:10px;line-height:1.9;margin:7px 0 0}.progress{height:4px;border-radius:20px;background:#ffffff13;overflow:hidden;margin-top:10px}.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#11b970,#b5ffda);transition:width .2s}.btn{width:100%;min-height:50px;margin-top:13px;border-radius:15px;padding:13px 16px;font-size:13px;font-weight:950;background:linear-gradient(135deg,#29f39a,#13b970);color:#03140c}.btn:disabled{opacity:.55}.difficulty-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:10px 12px;border:1px solid rgba(88,255,177,.13);border-radius:12px;background:#ffffff06;color:#b9d8c6;font-size:11px}.difficulty-row select{min-width:125px;border:1px solid rgba(88,255,177,.3);border-radius:10px;background:#07150f;color:#eafff2;padding:9px 11px;font:inherit;outline:none}
+.difficulty-picker{margin-top:12px;padding:13px;border:1px solid rgba(88,255,177,.22);border-radius:15px;background:linear-gradient(145deg,rgba(17,51,35,.62),rgba(4,18,12,.72))}
+.difficulty-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:#dffff0;font-size:12px;font-weight:900}
+.difficulty-current{color:#45f2a2;font-size:11px}
+.difficulty-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.difficulty-option{min-height:44px;border:1px solid rgba(88,255,177,.25);border-radius:12px;background:#ffffff08;color:#d7eee0;font:900 12px system-ui;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.difficulty-option[aria-pressed="true"]{background:linear-gradient(135deg,#29f39a,#13b970);border-color:#a2ffd0;color:#04170c;box-shadow:0 0 18px rgba(39,242,154,.20)}
+.difficulty-option:active{transform:scale(.97)}
+.difficulty-state{display:none!important}
+.difficulty-note{margin:9px 2px 0;color:#819c8d;font-size:9px;line-height:1.7}
+.help{color:#819c8d;font-size:10px;line-height:1.9;margin:11px 2px 0}
 .mic-permission-btn{width:100%;min-height:44px;margin-top:9px;border:1px solid rgba(68,242,157,.42);border-radius:13px;padding:10px 14px;background:linear-gradient(135deg,rgba(20,74,49,.92),rgba(8,35,24,.96));color:#dffff0;font-size:12px;font-weight:900;cursor:pointer}.mic-permission-btn:disabled{opacity:.65}.mic-hint{margin-top:8px;padding:10px 12px;border:1px solid rgba(88,255,177,.16);border-radius:12px;background:rgba(0,0,0,.18);color:#9fc7b2;font-size:10px;line-height:1.9;white-space:pre-line}.mic-hint.granted{border-color:rgba(39,242,154,.35);color:#b8ffda}.mic-hint.denied{border-color:rgba(255,174,86,.45);color:#ffd6a8}
 #micARPermission{display:none;position:fixed;z-index:35;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,420px);padding:12px;border:1px solid rgba(255,190,105,.58);border-radius:16px;background:rgba(5,19,13,.94);color:#f1fff6;box-shadow:0 8px 28px rgba(0,0,0,.4);gap:9px;align-items:center;justify-content:space-between;font-size:11px;line-height:1.7;backdrop-filter:blur(12px)}#micARPermission.show{display:flex}#micARPermission button{flex:none;border:0;border-radius:10px;padding:10px 12px;background:#29e992;color:#04180d;font-size:11px;font-weight:950}
 .commands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.command{border:1px solid rgba(88,255,177,.13);background:#ffffff06;border-radius:12px;padding:10px;font-size:10px;color:#b9d8c6;line-height:1.7}.command b{display:block;color:#e8fff1;font-size:11px;margin-bottom:3px}.footer{text-align:center;color:#688576;font-size:9px;line-height:1.8;padding:0 8px 10px}
@@ -30,7 +40,16 @@ body{min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto;backgr
 <div id="app">
 <header class="topbar"><div class="brand"><div class="brandmark">◎</div><div><h1>VIAR</h1><p>REAL WORLD TARGET ARENA</p></div></div><div class="chip"><span id="readyDot" class="dot"></span><span id="readyText">فحص الجهاز</span></div></header>
 <section class="hero"><div class="eyebrow">VIAR 6.22 · MICROPHONE PERMISSION</div><div class="preview" aria-hidden="true"><span></span><span></span><span></span><span></span></div><h2>هدف أكبر وثابت في مكانه الحقيقي</h2><p class="desc">اسمح بالميكروفون أولاً من الزر أدناه، ثم اضغط بدء اللعب. بعد فتح الكاميرا قل «ابدأ»، ثم وجّه الكاميرا إلى أرضية واضحة. سيظهر ظل رمادي أوضح ومتناسق مع حجم الهدف؛ حرّكه بتوجيه الكاميرا وقل «ثبّت». يظل الهدف بمقياس حقيقي ثابت ولا يتغير حجمه حسب قربك.</p></section>
-<div class="grid"><section class="panel"><div class="status"><strong id="mainStatus">فحص دعم الواقع المعزز</strong><p id="detailStatus">يعمل بمحرك WebGL المدمج. يحتاج Chrome على Android ورابط HTTPS وخدمات Google للواقع المعزز. اضغط بدء اللعب للسماح بالكاميرا.</p><div class="progress"><span id="loadProgress"></span></div></div><button id="launchBtn" class="btn" disabled>جاري تهيئة اللعبة…</button><button id="micPermissionBtn" class="mic-permission-btn" type="button">🎤 اسمح بالميكروفون</button><div id="micPermissionHint" class="mic-hint" role="status" aria-live="polite">اضغط «اسمح بالميكروفون» ثم اختر سماح في رسالة Chrome حتى تعمل الأوامر الصوتية.</div><label class="difficulty-row"><span>مستوى الصعوبة</span><select id="difficultySelect"><option value="easy">سهل</option><option value="medium" selected>متوسط</option><option value="hard">صعب</option></select></label><p class="help">اسمح بالميكروفون من الزر الأخضر قبل اللعب. إذا رفضت Chrome الإذن، افتح إعدادات الموقع ← الميكروفون ← سماح، ثم اضغط إعادة الطلب. الكاميرا تُطلب عند بدء جلسة AR.</p></section>
+<div class="grid"><section class="panel"><div class="status"><strong id="mainStatus">فحص دعم الواقع المعزز</strong><p id="detailStatus">يعمل بمحرك WebGL المدمج. يحتاج Chrome على Android ورابط HTTPS وخدمات Google للواقع المعزز. اضغط بدء اللعب للسماح بالكاميرا.</p><div class="progress"><span id="loadProgress"></span></div></div><button id="launchBtn" class="btn" disabled>جاري تهيئة اللعبة…</button><button id="micPermissionBtn" class="mic-permission-btn" type="button">🎤 اسمح بالميكروفون</button><div id="micPermissionHint" class="mic-hint" role="status" aria-live="polite">اضغط «اسمح بالميكروفون» ثم اختر سماح في رسالة Chrome حتى تعمل الأوامر الصوتية.</div><section class="difficulty-picker" aria-label="اختيار مستوى الصعوبة">
+<div class="difficulty-head"><strong>اختر مستوى الصعوبة</strong><span class="difficulty-current" id="difficultyCurrent">متوسط</span></div>
+<div class="difficulty-options">
+<button type="button" class="difficulty-option" data-difficulty="easy" aria-pressed="false">سهل</button>
+<button type="button" class="difficulty-option" data-difficulty="medium" aria-pressed="true">متوسط</button>
+<button type="button" class="difficulty-option" data-difficulty="hard" aria-pressed="false">صعب</button>
+</div>
+<p class="difficulty-note">تقدر تغيّر المستوى من هنا قبل اللعب أو بالصوت أثناء الجولة.</p>
+<select id="difficultySelect" class="difficulty-state" aria-hidden="true" tabindex="-1"><option value="easy">سهل</option><option value="medium" selected>متوسط</option><option value="hard">صعب</option></select>
+</section><p class="help">اسمح بالميكروفون من الزر الأخضر قبل اللعب. إذا رفضت Chrome الإذن، افتح إعدادات الموقع ← الميكروفون ← سماح، ثم اضغط إعادة الطلب. الكاميرا تُطلب عند بدء جلسة AR.</p></section>
 <section class="panel"><div class="commands"><div class="command"><b>«ابدأ»</b>انتظر 3 ثوانٍ ثم يظهر ظل الهدف.</div><div class="command"><b>«ثبّت»</b>ثبّت الهدف عند الظل الرمادي. المسند للصعب فقط.</div><div class="command"><b>«زود أحمد»</b>أضف لاعباً باسم أحمد.</div><div class="command"><b>«اضغط»</b>افتح قائمة الصوتيات بجانب الهدف.</div><div class="command"><b>«اضرب»</b>في السهل والمتوسط صوّب بالمؤشر ثم قل اضرب.</div><div class="command"><b>«شد / ارمي»</b>في الصعب: المس الكرة الظاهرة بإصبعك واسحبها للخلف ثم ارفع إصبعك للرمي. أو قل شد ثم ارمي.</div><div class="command"><b>«سهل / متوسط / صعب»</b>غيّر مستوى التحدي بالصوت.</div><div class="command"><b>«التالي»</b>انتقل إلى دور اللاعب التالي.</div><div class="command"><b>«مكان جديد»</b>أعد وضع الهدف في مكان آخر.</div><div class="command"><b>«إعادة الجولة»</b>ثم قل «نعم» للتأكيد أو «لا» للإلغاء.</div><div class="command"><b>«القائمة»</b>ارجع إلى شاشة اختيار اللعبتين.</div><div class="command"><b>«إنهاء اللعبة»</b>اخرج من جلسة الواقع المعزز.</div><div class="command"><b>«كتم الصوت / تشغيل الصوت»</b>تحكم في مؤثرات اللعبة.</div></div><p class="help">مؤثرات أركيد جديدة: نبضة إطلاق، رنين إصابة، صوت خطأ، تثبيت، تبديل دور وفوز. وجّه المؤشر للهدف وقل «اضغط» لفتح الصوتيات، أو قل «اضرب». اختر سهل أو متوسط أو صعب. يدعم وضع العلامة على الأرض أو الحائط. أول لاعب يصل إلى 10 نقاط يفوز. في السهل والمتوسط استخدم المؤشر فقط ولا تحتاج تثبيت المسند أو الكرة. في الصعب فقط ثبّت المسند؛ المس الكرة الظاهرة على الشاشة بإصبع السبابة واسحب للخلف ثم ارفع إصبعك لإطلاقها. ويمكنك قول شد ثم ارمي. في السهل والمتوسط وجّه المؤشر إلى المكان المطلوب وقل اضرب؛ تظهر الكرة من منظورك وتصل إلى نقطة التصويب. التعرف المباشر على شكل السبابة بالكاميرا غير مفعّل في هذه النسخة. لإعادة الجولة قل «إعادة الجولة»، ثم «نعم» أو «لا».</p></section></div>
 <div class="footer">VIAR 6.22 · MICROPHONE PERMISSION</div>
 </div>
@@ -131,10 +150,18 @@ function spokenWinScore(t){
  for(const [word,value] of words)if(t.includes(word))return value;
  return null;
 }
+function syncDifficultyPicker(){
+ const labels={easy:'سهل',medium:'متوسط',hard:'صعب'};
+ const current=$('difficultyCurrent');if(current)current.textContent=labels[state.difficulty]||'متوسط';
+ document.querySelectorAll('.difficulty-option').forEach(button=>{
+  const selected=button.dataset.difficulty===state.difficulty;
+  button.setAttribute('aria-pressed',selected?'true':'false');
+ });
+}
 function setDifficulty(level){
  if(!DIFFICULTY[level])return;
  const previous=state.difficulty;state.difficulty=level;
- const sel=$('difficultySelect');if(sel)sel.value=level;
+ const sel=$('difficultySelect');if(sel)sel.value=level;syncDifficultyPicker();
  if(level!=='hard'){
   const hadLauncher=state.launcherPlaced||state.launcherPlacing||!!state.launcherAnchor;
   clearLauncherPlacement();
@@ -488,7 +515,7 @@ function requestRoundReset(){
 }
 function addVoiceCommand(phrase,source='final'){
  const now=Date.now();
- if(!phrase||now-state.lastVoice<130)return;
+ if(!phrase||now-state.lastVoice<75)return;
  const t=normalize(phrase);
  if(!t)return;
  const action=voiceActionKey(t);
@@ -579,7 +606,7 @@ function queueInterimCommand(text){
   if(state.interimCommand===candidate&&!state.manualStop&&(state.session||state.sessionStarting)){
    state.interimCommand='';addVoiceCommand(candidate,'interim');
   }
- },260);
+ },95);
 }
 function startVoiceCycle(){
  if(state.manualStop||(!state.session&&!state.sessionStarting)||state.recognizer)return;
@@ -602,13 +629,13 @@ function startVoiceCycle(){
    status('التعرف الصوتي يحتاج إنترنت','تأكد من الاتصال، وسيحاول VIAR الاستماع مجدداً.',false);showARNotice('إعادة الاتصال بالتعرف الصوتي…',1300);scheduleVoiceRestart(260);
   }else if(e.error==='no-speech'){
    // Keep the continuous listener alive without a long dead period.
-   scheduleVoiceRestart(220);
+   scheduleVoiceRestart(115);
   }
  };
- rec.onend=()=>{if(state.recognizer===rec)state.recognizer=null;if(state.manualStop||(!state.session&&!state.sessionStarting))return;scheduleVoiceRestart(220);};
+ rec.onend=()=>{if(state.recognizer===rec)state.recognizer=null;if(state.manualStop||(!state.session&&!state.sessionStarting))return;scheduleVoiceRestart(115);};
  try{rec.start();}catch(e){state.recognizer=null;scheduleVoiceRestart(320);}
 }
-function scheduleVoiceRestart(ms=220){clearTimeout(state.recognitionRestart);state.recognitionRestart=setTimeout(()=>{if(!state.manualStop&&(state.session||state.sessionStarting))startVoiceCycle();},ms);}
+function scheduleVoiceRestart(ms=115){clearTimeout(state.recognitionRestart);state.recognitionRestart=setTimeout(()=>{if(!state.manualStop&&(state.session||state.sessionStarting))startVoiceCycle();},ms);}
 
 function startVoice(){state.manualStop=false;if(!state.micGranted){micPermissionDetail(state.micPermission==='denied'?'denied':'prompt');showARNotice('اسمح بالميكروفون من زر السماح أولاً',2600);return;}if(!SpeechCtor()){status('الأوامر الصوتية غير مدعومة','استخدم Chrome على Android. يمكن التصويب بالنقر المزدوج.',false);micPermissionDetail('unsupported','الميكروفون مسموح، لكن التعرف على الكلام غير مدعوم في هذا المتصفح.');return;}startVoiceCycle();}
 function requestLandscapeLock(){
@@ -676,7 +703,9 @@ async function checkSupport(){
 function onError(e){console.error(e);if(!state.session){status('تعذر تجهيز اللعبة',e?.message||'تحقق من WebGL2 ثم أعد تحميل الصفحة.');$('launchBtn').disabled=false;$('launchBtn').textContent='إعادة المحاولة';}}
 window.addEventListener('error',onError);window.addEventListener('unhandledrejection',e=>onError(e.reason));canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();status('توقف محرك الرسوميات','فُقد سياق WebGL. أوقف التجربة وأعد فتح الصفحة.');if(state.session){try{state.session.end();}catch(_){}}});
 $('homeExit').addEventListener('click',()=>{stopVoice();endAR();window.location.href='index.html';});
-$('launchBtn').addEventListener('click',()=>{ensureAudio();startAR();},{passive:true});$('micPermissionBtn').addEventListener('click',requestMicrophonePermission);$('micARPermissionBtn').addEventListener('click',requestMicrophonePermission);refreshMicPermission();const difficultySelect=$('difficultySelect');if(difficultySelect){difficultySelect.value=state.difficulty;difficultySelect.addEventListener('change',e=>setDifficulty(e.target.value));}try{initGL();setupGestures();setProgress(100);status('محرك الرسوميات جاهز','اضغط بدء اللعب. السهل والمتوسط بالمؤشر فقط، والصعب يستخدم المقلاع والكرة.',true);checkSupport();}catch(e){onError(e);}
+$('launchBtn').addEventListener('click',()=>{ensureAudio();startAR();},{passive:true});$('micPermissionBtn').addEventListener('click',requestMicrophonePermission);$('micARPermissionBtn').addEventListener('click',requestMicrophonePermission);refreshMicPermission();const difficultySelect=$('difficultySelect');if(difficultySelect){difficultySelect.value=state.difficulty;difficultySelect.addEventListener('change',e=>setDifficulty(e.target.value));}
+document.querySelectorAll('.difficulty-option').forEach(button=>button.addEventListener('click',()=>{setDifficulty(button.dataset.difficulty);syncDifficultyPicker();}));
+syncDifficultyPicker();try{initGL();setupGestures();setProgress(100);status('محرك الرسوميات جاهز','اضغط بدء اللعب. السهل والمتوسط بالمؤشر فقط، والصعب يستخدم المقلاع والكرة.',true);checkSupport();}catch(e){onError(e);}
 window.addEventListener('pagehide',()=>{stopVoice();if(state.session){try{state.session.end();}catch(e){}}});
 window.addEventListener('orientationchange',()=>{if(state.session){requestLandscapeLock().then(ok=>{if(!ok&&window.matchMedia&&window.matchMedia('(orientation: portrait)').matches)showARNotice('أدر الهاتف إلى الوضع الأفقي',1800);});}});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(e=>console.debug('SW update skipped',e)));}
