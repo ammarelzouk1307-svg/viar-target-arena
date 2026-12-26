@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#06100c">
-<meta name="description" content="VIAR — تطبيق ألعاب الواقع المعزز، اختر بين Target Arena وBottle Arena.">
+<meta name="description" content="VIAR — تطبيق ألعاب VIAR: Target Arena وBottle Arena وBasketball Arena.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./viar-192.png" type="image/png">
 <title>VIAR — اختر لعبتك</title>
@@ -14,7 +14,7 @@
 body{min-height:100vh;display:flex;justify-content:center;padding:22px 16px 34px}.shell{width:min(100%,900px);margin:auto}
 .header{text-align:center;padding:18px 8px 24px}.logo{width:82px;height:82px;margin:0 auto 14px;border-radius:26px;border:1px solid #e5c46b77;background:linear-gradient(145deg,#183e2d,#07130d);display:grid;place-items:center;box-shadow:0 12px 38px #0008,inset 0 0 24px #e5c46b14}
 .logo svg{width:52px;height:52px}.eyebrow{font-size:10px;letter-spacing:3px;color:var(--gold);font-weight:900}.header h1{font-size:clamp(36px,8vw,58px);letter-spacing:5px;margin:6px 0 0;font-weight:1000}.header p{margin:8px auto 0;max-width:480px;color:var(--muted);font-size:13px;line-height:1.9}
-.choose{font-size:15px;text-align:center;color:#dcece2;margin:4px 0 15px;font-weight:800}.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.choose{font-size:15px;text-align:center;color:#dcece2;margin:4px 0 15px;font-weight:800}.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .game{position:relative;overflow:hidden;min-height:300px;padding:22px 20px 20px;border:1px solid #b9e7cd20;border-radius:25px;background:linear-gradient(155deg,#11281eeb,#09150fef);box-shadow:0 18px 50px #0005;display:flex;flex-direction:column;align-items:center;text-align:center;transition:transform .22s,border-color .22s,box-shadow .22s}
 .game:before{content:"";position:absolute;width:210px;height:210px;border-radius:50%;filter:blur(55px);opacity:.13;top:-100px;right:-60px;background:var(--accent)}.game.target{--accent:#27f29a}.game.bottle{--accent:#e5c46b}
 .game:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--accent) 65%,transparent);box-shadow:0 22px 56px #0008}
@@ -22,7 +22,8 @@ body{min-height:100vh;display:flex;justify-content:center;padding:22px 16px 34px
 .game h2{font-size:22px;margin:0 0 7px}.game p{color:#aec3b6;font-size:12px;line-height:1.9;margin:0 auto 18px;max-width:300px;min-height:69px}.tag{font-size:10px;color:var(--accent);font-weight:900;letter-spacing:.5px;margin-bottom:12px}
 .play{margin-top:auto;width:100%;border:0;border-radius:14px;padding:14px 15px;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 68%,#101b13));color:#07110b;font:950 14px system-ui;cursor:pointer;box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 15%,transparent)}.play:active{transform:scale(.98)}
 .footer{margin-top:18px;border:1px solid #ffffff16;background:#ffffff08;border-radius:16px;padding:13px 15px;color:#9db1a4;font-size:11px;line-height:1.9;text-align:center}.footer b{color:var(--gold)}
-@media(max-width:650px){.games{grid-template-columns:1fr}.game{min-height:265px;padding:18px}.art{width:102px;height:102px}.art svg{width:74px;height:74px}.game p{min-height:0;margin-bottom:14px}.header{padding-top:8px}}
+@media(max-width:800px){.games{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.games{grid-template-columns:1fr}.game{min-height:265px;padding:18px}.art{width:102px;height:102px}.art svg{width:74px;height:74px}.game p{min-height:0;margin-bottom:14px}.header{padding-top:8px}}
 
 /* VIAR motion design */
 @keyframes viarRise{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -33,7 +34,7 @@ body{min-height:100vh;display:flex;justify-content:center;padding:22px 16px 34px
 .logo{animation:viarLogoFloat 4.2s ease-in-out infinite,viarGlow 3.6s ease-in-out infinite}
 .choose{animation:viarRise .65s .12s both}
 .game{animation:viarRise .72s cubic-bezier(.2,.8,.2,1) both;will-change:transform}
-.game:nth-child(1){animation-delay:.12s}.game:nth-child(2){animation-delay:.24s}
+.game:nth-child(1){animation-delay:.12s}.game:nth-child(2){animation-delay:.24s}.game:nth-child(3){animation-delay:.36s}
 .art{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s}
 .art svg{transition:transform .5s cubic-bezier(.2,.8,.2,1);transform-origin:50% 50%}
 .game:hover .art{transform:translateY(-5px) scale(1.035);box-shadow:inset 0 0 30px #ffffff12,0 12px 30px color-mix(in srgb,var(--accent) 16%,transparent)}
@@ -52,7 +53,7 @@ body{min-height:100vh;display:flex;justify-content:center;padding:22px 16px 34px
 <main class="shell">
 <header class="header">
   <div class="logo" aria-label="VIAR"><svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="26" stroke="#e5c46b" stroke-width="2.5"/><circle cx="32" cy="32" r="17" stroke="#27f29a" stroke-width="2.5"/><circle cx="32" cy="32" r="7" stroke="#e5c46b" stroke-width="2.5"/><path d="M32 2v12M32 50v12M2 32h12M50 32h12" stroke="#e5c46b" stroke-width="2" stroke-linecap="round"/></svg></div>
-  <div class="eyebrow">REAL WORLD AR GAMES</div><h1>VIAR</h1><p>تطبيق واحد، ولعبتان تختار منها اللعبة اللي تحب تبدأ بيها.</p>
+  <div class="eyebrow">REAL WORLD AR GAMES</div><h1>VIAR</h1><p>تطبيق واحد، وثلاث ألعاب تختار منها التحدي اللي تحب تبدأ بيه.</p>
 </header>
 <div class="choose">اختر اللعبة</div>
 <section class="games" aria-label="اختيار اللعبة">
@@ -66,8 +67,13 @@ body{min-height:100vh;display:flex;justify-content:center;padding:22px 16px 34px
     <div class="tag">BOTTLE ARENA · 02</div><h2>لعبة إسقاط الزجاجات</h2><p>ثبّت طاولة الزجاجات ثم طاولة الكرات، والتقط كراتك وارمها لإسقاط الزجاجات.</p>
     <button class="play" onclick="location.href='bottle.html'">العب Bottle Arena ←</button>
   </article>
+  <article class="game basketball">
+    <div class="art"><svg viewBox="0 0 100 100" fill="none"><circle cx="49" cy="49" r="35" fill="#e98232" stroke="#ffe0a7" stroke-width="3"/><path d="M14 49h70M49 14c-12 12-18 24-18 35s6 23 18 35M49 14c12 12 18 24 18 35S61 72 49 84M22 26c18 9 36 9 54 0M22 72c18-9 36-9 54 0" stroke="#713418" stroke-width="3" stroke-linecap="round"/><path d="M70 10h20M80 10v25M66 35h28M69 35l6 13M93 35l-6 13" stroke="#e5c46b" stroke-width="3" stroke-linecap="round"/></svg></div>
+    <div class="tag">BASKETBALL ARENA · 03</div><h2>لعبة كرة السلة</h2><p>اسحب الكرة وصوّب نحو السلة، واجمع النقاط قبل انتهاء وقت المباراة. ثلاثة مستويات للتحدي.</p>
+    <button class="play" onclick="location.href='basketball.html'">العب Basketball Arena ←</button>
+  </article>
 </section>
-<div class="footer"><b>ملاحظة:</b> لعبتا الواقع المعزز تحتاجان HTTPS ومتصفحًا وجهازًا يدعمان WebXR. التقاط الكرات باليد في Bottle Arena يحتاج دعم Hand Tracking، مع إمكانية الرمي باللمس كبديل.</div>
+<div class="footer"><b>ملاحظة:</b> لعبتا Target Arena وBottle Arena تحتاجان HTTPS ومتصفحًا يدعم WebXR. لعبة كرة السلة تعمل باللمس مباشرةً ولا تحتاج إلى الكاميرا.</div>
 </main>
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Service Worker:',err)));}
