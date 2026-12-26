@@ -233,7 +233,7 @@ function resetRound(){hideResetConfirm();startRound();playCue('reset');toast('ب
 function soundHit(){playCue('hit')}
 function processVoice(raw){
   let t=raw.toLowerCase().replace(/[ًٌٍَُِّْـ]/g,'').replace(/[إأآ]/g,'ا').trim();
-  if(t.includes('الصوتيات')||t.includes('قائمة الصوت')){toggleAudioGuide(true);return;}
+  if(['الصوتيات','صوتيات','ما الصوتيات','ايه الصوتيات','ما هي الصوتيات','افتح الصوتيات','هات الصوتيات','اعرض الصوتيات','قائمة الصوت','قائمة الصوتيات','افتح قائمة الصوتيات','الأصوات','الاصوات'].some(phrase=>t.includes(phrase))){toggleAudioGuide(true);return;}
   if(t.includes('اغلق الصوتيات')||t.includes('اقفل الصوتيات')||t.includes('اخفي الصوتيات')){toggleAudioGuide(false);return;}
   if(t.includes('رجوع')||t.includes('القائمة')||t==='عودة'||t==='ارجع'){
     goBack();return;
